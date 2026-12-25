@@ -26,6 +26,27 @@ test.describe("con animación", () => {
     await expect(page.locator("html")).toHaveClass(/lista/);
   });
 
+  test("la pieza 3D se ve en pantalla", async ({ page }) => {
+    // Mira lo que ve la persona, no solo que la escena se haya dibujado.
+    const contraste = async () => {
+      const captura = (await page.screenshot()).toString("base64");
+      return page.evaluate(async (datos) => {
+        const imagen = new Image();
+        imagen.src = `data:image/png;base64,${datos}`;
+        await imagen.decode();
+        const lienzo = new OffscreenCanvas(imagen.width, imagen.height);
+        const dibujo = lienzo.getContext("2d")!;
+        dibujo.drawImage(imagen, 0, 0);
+        const { width: ancho, height: alto } = imagen;
+        // El centro de la pantalla, donde en la portada solo está la pieza.
+        const { data } = dibujo.getImageData(ancho * 0.4, alto * 0.3, ancho * 0.2, alto * 0.4);
+        const verdes = data.filter((_, i) => i % 4 === 1);
+        return Math.max(...verdes) - Math.min(...verdes);
+      }, captura);
+    };
+    await expect.poll(contraste, { timeout: 20_000 }).toBeGreaterThan(40);
+  });
+
   test("el scroll lleva al título y a los tratamientos", async ({ page }) => {
     const bajar = (pantallas: number) =>
       page.evaluate((n) => scrollTo(0, (n * document.querySelector("section")!.offsetHeight) / 20), pantallas);
@@ -54,6 +75,29 @@ test.describe("con animación", () => {
     await expect(page.getByRole("heading", { name: TITULO })).toBeInViewport();
     await page.reload();
     await expect(page.locator("html")).not.toHaveClass(/animada/);
+  });
+});
+
+test.describe("si el 3D falla, queda la versión fija", () => {
+  async function quedaFija(page: Page) {
+    await expect(page.locator("html")).not.toHaveClass(/animada/, { timeout: 20_000 });
+    await expect(page.locator(".fija-portada")).toBeInViewport();
+    await expect(page.getByRole("heading", { name: TITULO })).toBeInViewport();
+  }
+
+  test("porque no se pudo bajar", async ({ page }) => {
+    await page.route("**/*.bin", (ruta) => ruta.abort());
+    await page.goto("/");
+    await quedaFija(page);
+  });
+
+  test("porque el equipo descartó la escena", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/lista/);
+    await page.evaluate(() =>
+      document.querySelector("canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext(),
+    );
+    await quedaFija(page);
   });
 });
 
