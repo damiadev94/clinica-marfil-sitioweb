@@ -74,15 +74,14 @@ export function Historia() {
           />
         </div>
         <div className="caja natural">
-          {natural.detalles.map((detalle, i) => (
-            <div className="paso" key={detalle}>
-              {/* El título se repite porque el segundo paso lo compone distinto. */}
-              <h2 aria-hidden={i > 0 || undefined}>
-                {natural.titulo.texto} <em>{natural.titulo.resalta}</em>
-              </h2>
-              <p>{detalle}</p>
-            </div>
-          ))}
+          <div className="paso">
+            <h2>
+              {natural.titulo.texto} <em>{natural.titulo.resalta}</em>
+            </h2>
+            {natural.detalles.map((detalle) => (
+              <p key={detalle}>{detalle}</p>
+            ))}
+          </div>
         </div>
 
         <div className="caja consulta">

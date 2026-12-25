@@ -192,28 +192,30 @@ export async function montarEscena(
     const esVertical = vertical.matches;
 
     // ---- cuánto avanzó cada momento del recorrido
-    const enPortada = Math.min(1, y / PORTADA);
-    const abierto = tramo(enPortada, 0.02, 0.5);
-    const achica = paso(enPortada, 0.52, 0.68);
-    const vuelve = paso(y, 6.3, 7.2);
-    const cerca = paso(y, 3.75, 4.75) * (1 - vuelve);
-    const calma = mezclar(1, 0.55, achica) * (1 - cerca * 0.92);
+    const abierto = tramo(y, 0.08, 1.8);
+    // el diente viaja a la sonrisa, la foto se abre desde la boca y se cierra sobre él
+    const haciaFoto = paso(y, 1.85, 2.6);
+    const abreFoto = paso(y, 2.58, 3.2);
+    const cierraFoto = paso(y, 4.1, 4.45);
+    const enFoto = haciaFoto * (1 - paso(y, 4.42, 5.0));
+    const seCierra = y > 3.6;
+    // duda
+    const vuelve = paso(y, 6.8, 7.6);
+    const cerca = paso(y, 4.85, 5.6) * (1 - vuelve);
+    const calma = mezclar(1, 0.55, haciaFoto) * (1 - cerca * 0.92);
     // tratamientos
-    const z = Math.max(0, y - 7.2);
+    const z = Math.max(0, y - 7.6);
     const blanqueamiento = paso(z, 0, 0.55);
-    const resina = paso(z, 1.0, 1.45);
-    const porcelana = paso(z, 2.15, 2.6);
-    // fila de dientes y foto
+    const resina = paso(z, 0.8, 1.25);
+    const porcelana = paso(z, 1.85, 2.3);
+    // fila de dientes
     const saleLamina = paso(y, 10.35, 10.75);
     const enFila = paso(y, 10.45, 11.35);
-    const haciaFoto = paso(y, 12.05, 12.8);
-    const enFoto = haciaFoto * (1 - paso(y, 14.27, 14.85));
-    const abreFoto = paso(y, 12.78, 13.4);
-    const cierraFoto = paso(y, 13.95, 14.3);
-    const conVecinos = y > 10.3 && y < 13.6;
+    const conVecinos = y > 10.3 && y < 14.6;
     // consulta y turno
     const enConsulta = y > 13.6;
-    const miramos = paso(y, 14.45, 15.45);
+    const dejaFila = paso(y, 14.0, 14.75);
+    const miramos = paso(y, 14.1, 15.3);
     const probamos = paso(y, 15.4, 15.75);
     const decidis = paso(y, 16.4, 16.8);
     const enTurno = paso(y, 18.0, 18.5);
@@ -229,25 +231,24 @@ export async function montarEscena(
 
     // ---- giro de la pieza
     let giro =
-      mezclar(mezclar(mezclar(0.34, 0, paso(y, 3.75, 4.75)), 0.3, vuelve), -0.62, porcelana) -
+      mezclar(mezclar(mezclar(0.34, 0, paso(y, 1.85, 2.5)), 0.3, vuelve), -0.62, porcelana) -
       resina * (1 - porcelana) * 0.95;
     if (enConsulta) {
-      giro = mezclar(0.3 - Math.PI * 2, 0.3, miramos) + mezclar(0, -0.88, probamos) + mezclar(0, 0.92, decidis);
+      giro = mezclar(-Math.PI * 2, 0.3, miramos) + mezclar(0, -0.88, probamos) + mezclar(0, 0.92, decidis);
     } else if (y > 10.3) {
       giro = mezclar(giro, 0, enFila);
     }
-    const alAbrirse = mezclar(-Math.PI * 2.75, 0.34, 1 - Math.pow(1 - tramo(enPortada, 0, 0.6), 1.7)) - 0.34;
+    const alAbrirse = mezclar(-Math.PI * 2.75, 0.34, 1 - Math.pow(1 - tramo(y, 0, 2.1), 1.7)) - 0.34;
     const porMano =
       (giroManual * (1 - cerca) + cursorSuave.x * 0.62 * calma) *
-      (1 - (conVecinos ? enFila * 0.75 : 0)) *
+      (1 - (conVecinos ? enFila * (1 - dejaFila) * 0.75 : 0)) *
       (1 - enFoto);
     const vaiven = Math.sin(tiempo * 0.55) * (conCursor.matches ? 0.07 : 0.2) * (1 - cerca) * (1 - enFoto);
     const alEntrar = -1.6 * Math.exp(-tiempo * 1.5);
-    // Cada diente da una vuelta hacia adelante y queda con la encía arriba, como en la boca.
-    const vuelta = (orden: number) =>
-      Math.PI * (paso(y, 12.05 + 0.04 * orden, 12.62 + 0.04 * orden) + paso(y, 14.28, 14.95));
+    // Da una vuelta hacia adelante y queda con la encía arriba, como en la boca.
+    const vuelta = Math.PI * (paso(y, 1.85, 2.42) + paso(y, 4.43, 5.05));
     pieza.rotation.set(
-      cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta(0),
+      cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta,
       alAbrirse + giro + porMano + vaiven + alEntrar,
       Math.sin(tiempo * 0.43) * 0.012,
     );
@@ -260,8 +261,8 @@ export async function montarEscena(
     piedra.visible = abierto < 1;
 
     const esPorcelana = porcelana > 0.02;
-    let laminaVisible = esPorcelana ? paso(z, 2.25, 2.6) : resina;
-    let separada = esPorcelana ? mezclar(1.0, 0.42, paso(z, 2.2, 3.0)) : mezclar(0.9, 0.36, paso(z, 1.05, 1.7));
+    let laminaVisible = esPorcelana ? paso(z, 1.95, 2.3) : resina;
+    let separada = esPorcelana ? mezclar(1.0, 0.42, paso(z, 1.9, 2.7)) : mezclar(0.9, 0.36, paso(z, 0.85, 1.5));
     if (enConsulta) {
       laminaVisible = probamos * (1 - paso(y, 16.6, 16.95));
       separada = mezclar(mezclar(1.1, 0.012, paso(y, 15.6, 16.15)), 1.0, decidis);
@@ -275,7 +276,7 @@ export async function montarEscena(
     cubierta.visible = laminaVisible > 0.01;
 
     // ---- la foto se ubica por la sonrisa
-    const pisoFoto = esVertical ? medidas.natural - 10 : alto;
+    const pisoFoto = esVertical ? medidas.portada - 10 : alto;
     const altoFoto = esVertical
       ? Math.min(pisoFoto - 84, ancho * 1.08)
       : Math.min(alto * 0.97, ancho * 0.62);
@@ -286,22 +287,22 @@ export async function montarEscena(
     const elegido = { x: fotoX + FOTO.dienteX * k, y: fotoY + FOTO.dienteY * k };
     const zoomFoto = mezclar(3.4, 1, abreFoto) + cierraFoto * 3;
     const lejos = Math.hypot(Math.max(boca.x, ancho - boca.x), Math.max(boca.y, alto - boca.y)) * 1.7;
-    const radio = enConsulta
+    const radio = seCierra
       ? lejos * Math.pow((15 * k * zoomFoto) / lejos, cierraFoto)
-      : paso(y, 12.7, 12.84) * 62 * k * 3.4 * 1.45 + Math.pow(tramo(y, 12.82, 13.25), 1.6) * lejos;
+      : paso(y, 2.5, 2.64) * 62 * k * 3.4 * 1.45 + Math.pow(tramo(y, 2.62, 3.05), 1.6) * lejos;
 
     // El diente en 3D nunca convive con la cara: se va cuando solo se ve la boca
     // y vuelve cuando solo se ve un diente.
-    const tapados = enConsulta ? cierraFoto < 0.93 : y > 12.85;
+    const tapados = y > 2.65 && cierraFoto < 0.93;
     pieza.visible = !tapados;
 
     // ---- altura, apoyos y vecinos
-    const salto = Math.sin(Math.PI * paso(enPortada, 0.06, 0.56)) * 0.34;
-    pieza.position.y = 1.22 + salto + Math.sin(Math.PI * tramo(y, 12.05, 12.65)) * 0.25;
+    const salto = Math.sin(Math.PI * tramo(y, 0.25, 1.85)) * 0.34;
+    pieza.position.y = 1.22 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
     const tamanoApoyo = mezclar(3.1, 2.1, abierto);
     apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
     apoyo.material.opacity = (1 - salto * 1.7) * (1 - enFoto);
-    vecinos.mover(y, { tiempo, cursor: cursorSuave.x, haciaFoto, tapados, vuelta });
+    vecinos.mover(y, { tiempo, cursor: cursorSuave.x });
 
     // ---- fondo: cada acto tiene su luz (perla, marfil, cielo claro y blanco)
     fondo.visible = enFoto < 0.995;
@@ -312,14 +313,14 @@ export async function montarEscena(
     fondo.material.opacity = 1 - enFoto;
     fondo.material.color
       .set("#e9ebef")
-      .lerp(tono.set("#efebe2"), paso(y, 5.6, 7.1))
+      .lerp(tono.set("#efebe2"), paso(y, 6.1, 7.4))
       .lerp(tono.set("#dbe7ef"), paso(y, 10.4, 11.3))
       .lerp(tono.set("#f0eeec"), paso(y, 14.2, 15.2))
       .lerp(tono.set("#f7f7f7"), paso(y, 17.9, 18.6));
 
     // ---- cámara
     const elevacion =
-      mezclar(mezclar(0.05, 0.23, paso(enPortada, 0, 0.5)), 0.02, enFoto) - cursorSuave.y * 0.05 * calma;
+      mezclar(mezclar(0.05, 0.23, paso(y, 0, 2)), 0.02, enFoto) - cursorSuave.y * 0.05 * calma;
     const azimut = cursorSuave.x * 0.12 * calma;
     camara.position
       .set(
@@ -334,18 +335,18 @@ export async function montarEscena(
     camara.aspect = ancho / alto;
 
     // ---- las tres luces se juntan en blanco cuando el diente queda a la vista
-    const juntas = paso(enPortada, 0.26, 0.54);
-    luces.abarcar(conVecinos && y > 10.45 ? mezclar(2.6, 5.2, enFila) : 2.6);
+    const juntas = paso(y, 1.05, 2.1);
+    luces.abarcar(conVecinos && y > 10.45 ? mezclar(2.6, 5.2, enFila * (1 - dejaFila)) : 2.6);
     luces.ubicar(
       (1.25 + Math.sin(tiempo * 0.4) * 0.08) * (1 - juntas),
-      cursorSuave.x * 0.35 * (1 - cerca) + Math.sin(enPortada * 6) * 0.25,
+      cursorSuave.x * 0.35 * (1 - cerca) + Math.sin(Math.min(1, y / 4) * 6) * 0.25,
       camara.up,
     );
     for (const { luz } of luces.luces) luz.shadow.intensity = 1 - enFoto;
     escena.environmentRotation.y =
       cursorSuave.x * -0.5 * (1 - cerca) +
-      (Math.min(enPortada, 0.66) - 0.66) * 3 +
-      cerca * (0.95 - (y - 4.6) * 0.42);
+      (Math.min(y, 2.6) - 2.6) * 0.75 +
+      cerca * (0.95 - (y - 5.5) * 0.42);
     render.toneMappingExposure = mezclar(mezclar(1.12, 1.2, juntas), 0.93, cerca);
 
     // ---- encuadre: alto de la pieza y centro, en píxeles, según el lugar que deja el texto
@@ -354,6 +355,16 @@ export async function montarEscena(
     let altoPieza: number;
     let x: number;
     let yCentro: number;
+    const fila = () => {
+      const altoFila = esVertical
+        ? Math.min(ancho * 0.56, (medidas.natural - 100) * 0.62)
+        : Math.min(ancho * 0.3, alto * 0.47);
+      return {
+        alto: altoFila,
+        x: ancho / 2 - (CENTRO_FILA * altoFila) / ALTO_DIENTE,
+        y: esVertical ? (medidas.natural + 72) / 2 : alto * 0.9 - altoFila / 2,
+      };
+    };
     if (enConsulta) {
       altoPieza = esVertical
         ? mezclar(Math.max(100, (medidas.consulta - 84) * 0.88), Math.max(84, (medidas.turno - 78) * 0.86), enTurno)
@@ -362,38 +373,32 @@ export async function montarEscena(
       yCentro = esVertical
         ? mezclar((medidas.consulta + 70) / 2, (medidas.turno + 68) / 2, enTurno)
         : alto / 2;
+      if (dejaFila < 1) {
+        const desde = fila();
+        altoPieza = mezclar(desde.alto, altoPieza, dejaFila);
+        x = mezclar(desde.x, x, dejaFila);
+        yCentro = mezclar(desde.y, yCentro, dejaFila);
+      }
     } else if (vuelve > 0) {
       altoPieza = esVertical ? Math.max(100, (medidas.tratamientos - 84) * 0.88) : alto * 0.7;
       x = ancho * (esVertical ? 0.56 : 0.73);
       yCentro = esVertical ? (medidas.tratamientos + 70) / 2 : alto / 2;
       if (y > 10.3) {
-        const altoFila = esVertical
-          ? Math.min(ancho * 0.56, (medidas.natural - 100) * 0.62)
-          : Math.min(ancho * 0.3, alto * 0.47);
-        altoPieza = mezclar(altoPieza, altoFila, enFila);
-        x = mezclar(x, ancho / 2 - (CENTRO_FILA * altoFila) / ALTO_DIENTE, enFila);
-        yCentro = mezclar(
-          yCentro,
-          esVertical ? (medidas.natural + 72) / 2 : alto * 0.9 - altoFila / 2,
-          enFila,
-        );
+        const hasta = fila();
+        altoPieza = mezclar(altoPieza, hasta.alto, enFila);
+        x = mezclar(x, hasta.x, enFila);
+        yCentro = mezclar(yCentro, hasta.y, enFila);
       }
     } else {
-      const grande =
+      altoPieza =
         Math.min(libre * (esVertical ? 0.86 : 0.9), esVertical ? (ancho - 24) * 1.02 : ancho * 0.58) *
-        mezclar(esVertical ? 1 : 1.08, 1, paso(enPortada, 0, 0.3));
-      const chico = esVertical ? Math.max(110, (medidas.portada - 24) * 0.84) : alto * 0.64;
-      altoPieza = mezclar(grande, chico, achica);
-      x = mezclar(ancho / 2, ancho * (esVertical ? 0.6 : 0.73), achica);
-      yCentro = mezclar(
-        techo + libre * (esVertical ? 0.44 : 0.5),
-        esVertical ? (medidas.portada + 6) / 2 : alto / 2,
-        achica,
-      );
+        mezclar(esVertical ? 1 : 1.08, 1, paso(y, 0, 1.25));
+      x = ancho / 2;
+      yCentro = techo + libre * (esVertical ? 0.44 : 0.5);
     }
     // Sobre la foto, el diente ocupa el lugar y el tamaño del que está en la sonrisa.
     if (enFoto > 0) {
-      const s = enConsulta ? 4 : zoomFoto;
+      const s = seCierra ? 4 : zoomFoto;
       x = mezclar(x, boca.x + (elegido.x - boca.x) * s, enFoto);
       yCentro = mezclar(yCentro, boca.y + (elegido.y - boca.y) * s, enFoto);
       altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(FOTO.altoDiente * k * s), enFoto));
@@ -414,12 +419,12 @@ export async function montarEscena(
     if (materialRoto) throw new Error("La placa de video no aceptó un material");
 
     // ---- textos
-    const portadaVisible = 1 - tramo(y, 3.62, 3.95);
+    const portadaVisible = 1 - tramo(y, PORTADA.sale - 0.25, PORTADA.sale);
     portada.style.opacity = String(portadaVisible);
     portada.style.visibility = portadaVisible ? "visible" : "hidden";
-    portada.classList.toggle("entra", enPortada > (esVertical ? 0.665 : 0.61));
-    frase.classList.toggle("entra", enPortada > 0.13 && enPortada < 0.5);
-    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && enPortada < 0.5);
+    portada.classList.toggle("entra", y > PORTADA.entra);
+    frase.classList.toggle("entra", y > 0.55 && y < 1.8);
+    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
     duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
     duda.classList.toggle("responde", y > DUDA.responde);
     for (const { caja, pasos } of cajas) {
@@ -431,13 +436,13 @@ export async function montarEscena(
       }
       caja.classList.toggle("entra", alguno);
     }
-    barra.classList.toggle("sin-boton", (enPortada > 0.6 && portadaVisible > 0) || y > 18.2);
+    barra.classList.toggle("sin-boton", (y > PORTADA.entra - 0.05 && portadaVisible > 0) || y > 18.2);
 
     // ---- foto: sigue el mismo alejamiento, de los dientes a la cara
-    const fotoVisible = y > 12.7 && y < 14.5 ? 1 - tramo(y, 14.28, 14.38) : 0;
+    const fotoVisible = y > 2.5 && y < 4.6 ? 1 - tramo(y, 4.43, 4.53) : 0;
     foto.style.visibility = fotoVisible > 0 ? "visible" : "hidden";
     if (fotoVisible > 0) {
-      const soloBoca = y < 12.95 || cierraFoto > 0.7;
+      const soloBoca = y < 2.75 || cierraFoto > 0.7;
       const cx = boca.x + (elegido.x - boca.x) * zoomFoto * cierraFoto;
       const cy = boca.y + (elegido.y - boca.y) * zoomFoto * cierraFoto;
       const mascara = `radial-gradient(circle at ${cx}px ${cy}px,#000 ${radio * 0.62}px,transparent ${radio}px)`;

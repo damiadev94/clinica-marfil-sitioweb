@@ -1,6 +1,6 @@
 # Marfil
 
-Sitio de demostración de una clínica ficticia de odontología estética en Buenos Aires. Es un relato en una página: un bloque de mármol se abre con el scroll, aparece un diente natural y cada escena responde cuánto se toca en cada tratamiento.
+Sitio de demostración de una clínica ficticia de odontología estética en Buenos Aires. Es un relato en una página: un bloque de mármol se abre con el scroll, aparece un diente natural, el diente calza en la sonrisa de una persona y cada escena responde cuánto se toca en cada tratamiento.
 
 Next.js, TypeScript y three.js. No usa base de datos ni variables obligatorias.
 

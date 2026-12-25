@@ -83,7 +83,7 @@ export function Escena3D() {
         if (!raiz.classList.contains("animada")) return;
         const foco = evento.target as Element;
         if (foco.closest(".turno:not(.entra)")) irAlTurno();
-        else if (foco.closest(".portada:not(.entra)")) irA(PORTADA * 0.8);
+        else if (foco.closest(".portada:not(.entra)")) irA((PORTADA.entra + PORTADA.sale) / 2);
       },
       { signal },
     );

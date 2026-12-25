@@ -582,9 +582,6 @@ html:not(.animada) .paso .fija {
   width: 100%;
   height: auto;
 }
-html:not(.animada) .natural [aria-hidden] {
-  display: none;
-}
 html:not(.animada) .tratamientos b {
   font-size: clamp(44px, 6vw, 90px);
 }
@@ -595,18 +592,20 @@ html:not(.animada) .tratamientos b {
   .animada .natural h2 {
     white-space: nowrap;
   }
-  .animada .natural .paso:first-child em {
+  .animada .natural em {
     line-height: 0;
   }
-  .animada .natural .paso:nth-child(2) h2 {
-    width: min-content;
-    font-size: clamp(44px, 8.6vw, 150px);
-    line-height: 0.88;
-    white-space: normal;
+  .natural .paso {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 4vw;
   }
-  .animada .natural .paso:nth-child(2) em {
-    display: block;
-    white-space: nowrap;
+  .natural h2 {
+    grid-column: 1 / -1;
+  }
+  /* La letra caligráfica baja más que el título. */
+  .natural .paso p {
+    margin-top: 48px;
   }
   html:not(.animada) .tratamientos .paso {
     display: grid;
@@ -803,7 +802,6 @@ html:not(.animada) .tratamientos b {
   .portada h1,
   .tratamientos b,
   .natural h2,
-  .animada .natural .paso:nth-child(2) h2,
   .consulta h2,
   .turno h2 {
     font-size: 32px;
