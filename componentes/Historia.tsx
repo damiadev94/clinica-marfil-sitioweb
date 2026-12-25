@@ -68,7 +68,7 @@ export function Historia() {
             src="/img/persona.webp"
             alt={natural.imagen}
             width={2000}
-            height={1500}
+            height={2300}
             unoptimized
             fetchPriority="low"
           />

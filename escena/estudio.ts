@@ -5,13 +5,18 @@ import {
   DirectionalLight,
   DoubleSide,
   Float32BufferAttribute,
+  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   PMREMGenerator,
   Scene,
+  ShaderMaterial,
+  Texture,
+  Vector2,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from "three";
 import { atenuarAmbiente } from "./materiales";
@@ -176,3 +181,56 @@ export function crearLuces() {
   };
 }
 
+
+/**
+ * La pared de la foto, detrás de todo. Continúa la que rodea a la persona, con su
+ * misma luz y su mismo grano, para que la foto no tenga borde. Se ubica en píxeles
+ * de pantalla: `lugar` es izquierda, arriba, ancho y alto de la imagen.
+ */
+export function crearPared(imagen: HTMLImageElement) {
+  const mapa = new Texture(imagen);
+  mapa.generateMipmaps = false;
+  mapa.minFilter = LinearFilter;
+  mapa.needsUpdate = true;
+  const uniformes = {
+    mapa: { value: mapa },
+    lugar: { value: new Vector4() },
+    pantalla: { value: new Vector2(1, 1) },
+    grano: { value: 0 },
+  };
+  const pared = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      uniforms: uniformes,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 enPantalla;
+        void main() {
+          enPantalla = vec2(uv.x, 1.0 - uv.y);
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      // Los colores van tal como están en la imagen: tienen que coincidir con los de la foto.
+      fragmentShader: `
+        uniform sampler2D mapa;
+        uniform vec4 lugar;
+        uniform vec2 pantalla;
+        uniform float grano;
+        varying vec2 enPantalla;
+        float azar(vec2 p) {
+          vec3 q = fract(vec3(p.xyx) * 0.1031);
+          q += dot(q, q.yzx + 33.33);
+          return fract((q.x + q.y) * q.z);
+        }
+        void main() {
+          vec2 donde = (enPantalla * pantalla - lugar.xy) / lugar.zw;
+          vec3 color = texture2D(mapa, vec2(donde.x, 1.0 - donde.y)).rgb;
+          float ruido = azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 71.7) - 1.0;
+          gl_FragColor = vec4(color + ruido * grano, 1.0);
+        }`,
+    }),
+  );
+  pared.renderOrder = -1;
+  pared.frustumCulled = false;
+  return Object.assign(pared, { uniformes });
+}

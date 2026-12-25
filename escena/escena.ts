@@ -11,7 +11,7 @@ import {
   type Material,
 } from "three";
 import { CENTRO_FILA, crearVecinos } from "./dientes";
-import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
+import { crearApoyo, crearFondo, crearLuces, crearPared, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
 import { DUDA, LARGO, PASOS, PORTADA } from "./guion";
 import { crearMateriales } from "./materiales";
@@ -28,6 +28,12 @@ const ALTO_DIENTE = 2.55;
  * dientes de arriba y el diente que seguimos. Si cambia la foto, hay que medirlas de nuevo.
  */
 const FOTO = { alto: 810, proporcion: 4 / 3, bocaX: 484.2, bocaY: 584.2, dienteX: 472, dienteY: 585.8, altoDiente: 37.3 };
+/** `persona.webp` mide 2000 × 2300: fuera de esas medidas quedan 200 de pared arriba y 600 de cuerpo abajo. */
+const ANCHO_IMAGEN = 2000;
+const PARED_ARRIBA = 200;
+
+/** Lugar de `pared.webp`, en píxeles de `persona.webp`. */
+const PARED = { x: -2400, y: -606, ancho: 5100, alto: 3100 };
 
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
@@ -80,7 +86,7 @@ export async function montarEscena(
   render.shadowMap.type = PCFShadowMap;
 
   const escena = new Scene();
-  escena.background = new Color("#dfeaf5");
+  escena.background = new Color("#e9ebef");
   const reflejos = crearReflejos(render);
   escena.environment = reflejos.texture;
   const camara = new PerspectiveCamera(24, 1, 0.5, 80);
@@ -100,8 +106,9 @@ export async function montarEscena(
   const vecinos = crearVecinos(geometria.vecino, crearEsmalte, apoyo);
   const fondo = crearFondo();
   fondo.material.transparent = false;
+  const pared = crearPared(recursos.pared);
   const luces = crearLuces();
-  escena.add(pieza, fondo, apoyo, ...vecinos.objetos, ...luces.objetos);
+  escena.add(pieza, pared, fondo, apoyo, ...vecinos.objetos, ...luces.objetos);
 
   // ---- medidas: se toman solo cuando algo cambia de tamaño
   const vertical = matchMedia(VERTICAL);
@@ -283,6 +290,16 @@ export async function montarEscena(
     const k = altoFoto / FOTO.alto;
     const fotoX = (esVertical ? ancho * 0.5 : ancho * 0.73) - 465 * k;
     const fotoY = pisoFoto - altoFoto;
+    const px = (altoFoto * FOTO.proporcion) / ANCHO_IMAGEN;
+    pared.visible = enFoto > 0;
+    pared.uniformes.pantalla.value.set(ancho, alto);
+    pared.uniformes.lugar.value.set(
+      fotoX + PARED.x * px,
+      fotoY + (PARED.y - PARED_ARRIBA) * px,
+      PARED.ancho * px,
+      PARED.alto * px,
+    );
+    pared.uniformes.grano.value = 0.028 * Math.min(1, px * render.getPixelRatio());
     const boca = { x: fotoX + FOTO.bocaX * k, y: fotoY + FOTO.bocaY * k };
     const elegido = { x: fotoX + FOTO.dienteX * k, y: fotoY + FOTO.dienteY * k };
     const zoomFoto = mezclar(3.4, 1, abreFoto) + cierraFoto * 3;
@@ -419,10 +436,14 @@ export async function montarEscena(
     if (materialRoto) throw new Error("La placa de video no aceptó un material");
 
     // ---- textos
-    const portadaVisible = 1 - tramo(y, PORTADA.sale - 0.25, PORTADA.sale);
-    portada.style.opacity = String(portadaVisible);
+    // En vertical la hoja baja entera, cuando el final de la foto ya no se ve.
+    const bajaHoja = esVertical ? paso(y, PORTADA.sale - 0.05, PORTADA.sale + 0.4) : 0;
+    const portadaVisible = 1 - (esVertical ? bajaHoja : tramo(y, PORTADA.sale - 0.25, PORTADA.sale));
+    portada.style.opacity = String(esVertical ? 1 : portadaVisible);
     portada.style.visibility = portadaVisible ? "visible" : "hidden";
+    portada.style.transform = bajaHoja ? `translateY(${bajaHoja * (alto - medidas.portada + 30)}px)` : "";
     portada.classList.toggle("entra", y > PORTADA.entra);
+    portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
     frase.classList.toggle("entra", y > 0.55 && y < 1.8);
     ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
     duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
@@ -442,18 +463,15 @@ export async function montarEscena(
     const fotoVisible = y > 2.5 && y < 4.6 ? 1 - tramo(y, 4.43, 4.53) : 0;
     foto.style.visibility = fotoVisible > 0 ? "visible" : "hidden";
     if (fotoVisible > 0) {
-      const soloBoca = y < 2.75 || cierraFoto > 0.7;
       const cx = boca.x + (elegido.x - boca.x) * zoomFoto * cierraFoto;
       const cy = boca.y + (elegido.y - boca.y) * zoomFoto * cierraFoto;
       const mascara = `radial-gradient(circle at ${cx}px ${cy}px,#000 ${radio * 0.62}px,transparent ${radio}px)`;
       foto.style.opacity = String(fotoVisible);
-      foto.style.mixBlendMode = soloBoca ? "normal" : "multiply";
-      foto.style.filter = soloBoca ? "brightness(.955)" : "none";
       foto.style.maskImage = mascara;
       foto.style.setProperty("-webkit-mask-image", mascara);
       imagen.style.width = `${altoFoto * FOTO.proporcion}px`;
       imagen.style.left = `${fotoX}px`;
-      imagen.style.top = `${fotoY}px`;
+      imagen.style.top = `${fotoY - PARED_ARRIBA * px}px`;
       imagen.style.transform = `scale(${zoomFoto})`;
     }
     raiz.classList.add("lista");
