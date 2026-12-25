@@ -1,0 +1,497 @@
+import {
+  Color,
+  Group,
+  Mesh,
+  NeutralToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Scene,
+  Texture,
+  WebGLRenderer,
+  type Material,
+} from "three";
+import { CENTRO_FILA, crearVecinos } from "./dientes";
+import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
+import { abrirGeometria } from "./geometria";
+import { DUDA, LARGO, PASOS, PORTADA } from "./guion";
+import { crearMateriales } from "./materiales";
+import type { Recursos } from "./recursos";
+import { mezclar, paso, tramo } from "./utiles";
+
+const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
+const DISTANCIA_CAMARA = 11;
+/** Alto del diente en la escena; con esto se pasa de píxeles a zoom. */
+const ALTO_DIENTE = 2.55;
+
+/**
+ * Medidas sobre la foto, en píxeles de su versión de 1080 × 810: el centro de los
+ * dientes de arriba y el diente que seguimos. Si cambia la foto, hay que medirlas de nuevo.
+ */
+const FOTO = { alto: 810, proporcion: 4 / 3, bocaX: 484.2, bocaY: 584.2, dienteX: 472, dienteY: 585.8, altoDiente: 37.3 };
+
+export type Escena = {
+  /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
+  posar: (pantalla: number) => void;
+  desmontar: () => void;
+};
+
+export async function montarEscena(
+  seccion: HTMLElement,
+  recursos: Recursos,
+  { quieta = false, senal }: { quieta?: boolean; senal: AbortSignal },
+): Promise<Escena> {
+  const buscar = <T extends HTMLElement>(selector: string) => seccion.querySelector<T>(selector)!;
+  const raiz = document.documentElement;
+  const barra = document.querySelector<HTMLElement>(".barra")!;
+  const marco = buscar(".marco");
+  const portada = buscar(".portada");
+  const frase = buscar(".frase");
+  const ayuda = buscar(".ayuda");
+  const duda = buscar(".duda");
+  const tratamientos = buscar(".tratamientos");
+  const natural = buscar(".natural");
+  const consulta = buscar(".consulta");
+  const turno = buscar(".turno");
+  const foto = buscar(".foto");
+  const imagen = buscar<HTMLImageElement>(".foto img");
+  const cajas = Object.entries(PASOS).map(([nombre, tramos]) => {
+    const caja = buscar(`.${nombre}`);
+    const pasos = [...caja.querySelectorAll<HTMLElement>(".paso")];
+    return { caja, pasos: pasos.map((elemento, i) => ({ elemento, tramo: tramos[i] })) };
+  });
+
+  const geometria = await abrirGeometria(recursos.geometria);
+  senal.throwIfAborted();
+
+  // ---- escena
+  const render = new WebGLRenderer({
+    canvas: buscar<HTMLCanvasElement>("canvas"),
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  render.toneMapping = NeutralToneMapping;
+  render.shadowMap.enabled = true;
+  render.shadowMap.type = PCFShadowMap;
+
+  const escena = new Scene();
+  escena.background = new Color("#dfeaf5");
+  const reflejos = crearReflejos(render);
+  escena.environment = reflejos.texture;
+  const camara = new PerspectiveCamera(24, 1, 0.5, 80);
+
+  const { uniformes, marmol, sombraMarmol, crearEsmalte, lamina } = crearMateriales(recursos);
+  const piedra = new Mesh(geometria.piedra, marmol);
+  piedra.customDepthMaterial = sombraMarmol;
+  const diente = new Mesh(geometria.diente, crearEsmalte());
+  piedra.castShadow = piedra.receiveShadow = true;
+  diente.castShadow = diente.receiveShadow = true;
+  const cubierta = new Mesh(geometria.diente, lamina);
+  cubierta.visible = false;
+  const pieza = new Group();
+  pieza.add(piedra, diente, cubierta);
+
+  const apoyo = crearApoyo();
+  const vecinos = crearVecinos(geometria.vecino, crearEsmalte, apoyo);
+  const fondo = crearFondo();
+  fondo.material.transparent = false;
+  const luces = crearLuces();
+  escena.add(pieza, fondo, apoyo, ...vecinos.objetos, ...luces.objetos);
+
+  // ---- medidas: se toman solo cuando algo cambia de tamaño
+  const vertical = matchMedia(VERTICAL);
+  const conCursor = matchMedia("(hover: hover)");
+  const medidas = { ancho: 0, alto: 0, unidad: 1, portada: 0, tratamientos: 0, natural: 0, consulta: 0, turno: 0 };
+  let densidad = 2;
+  let hayQueMedir = true;
+  let tamanoLienzo = "";
+
+  function medir() {
+    hayQueMedir = false;
+    medidas.ancho = marco.clientWidth;
+    medidas.alto = marco.clientHeight;
+    // No se usa innerHeight: en el celular cambia cuando la barra del navegador se esconde.
+    medidas.unidad = seccion.offsetHeight / LARGO;
+    medidas.portada = portada.offsetTop;
+    medidas.tratamientos = tratamientos.offsetTop;
+    medidas.natural = natural.offsetTop;
+    medidas.consulta = consulta.offsetTop;
+    medidas.turno = turno.offsetTop;
+    const pixeles = Math.min(devicePixelRatio || 1, densidad);
+    const tamano = `${medidas.ancho}x${medidas.alto}@${pixeles}`;
+    if (tamano === tamanoLienzo) return;
+    tamanoLienzo = tamano;
+    render.setPixelRatio(pixeles);
+    render.setSize(medidas.ancho, medidas.alto, false);
+  }
+  const observador = new ResizeObserver(() => (hayQueMedir = true));
+  for (const elemento of [seccion, marco, portada, tratamientos, natural, consulta, turno]) {
+    observador.observe(elemento);
+  }
+
+  // ---- entrada: cursor y dedo
+  const cursor = { x: 0, y: 0 };
+  const cursorSuave = { x: 0, y: 0 };
+  let arrastre: number | null = null;
+  let velocidad = 0;
+  let giroManual = 0;
+  let yaGiro = false;
+  const escuchar = { signal: senal, passive: true };
+  addEventListener(
+    "pointermove",
+    (evento) => {
+      if (evento.pointerType !== "touch") {
+        cursor.x = (evento.clientX / innerWidth) * 2 - 1;
+        cursor.y = (evento.clientY / innerHeight) * 2 - 1;
+      }
+      if (arrastre !== null) {
+        velocidad += (evento.clientX - arrastre) * 0.0011;
+        arrastre = evento.clientX;
+      }
+    },
+    escuchar,
+  );
+  marco.addEventListener(
+    "pointerdown",
+    (evento) => {
+      if (!(evento.target as Element).closest("a, form")) arrastre = evento.clientX;
+    },
+    escuchar,
+  );
+  for (const nombre of ["pointerup", "pointercancel"] as const) {
+    addEventListener(nombre, () => (arrastre = null), escuchar);
+  }
+  raiz.addEventListener("pointerleave", () => (cursor.x = cursor.y = 0), escuchar);
+
+  // ---- fluidez: si el equipo no llega a 38 cuadros por segundo, baja la definición
+  let lentos = 0;
+  let contados = 0;
+  function cuidarFluidez(milisegundos: number) {
+    if (milisegundos >= 400) return;
+    if (milisegundos > 26) lentos++;
+    if (++contados < 60) return;
+    if (lentos > 24 && densidad > 1) {
+      densidad = Math.max(1, densidad - 0.35);
+      hayQueMedir = true;
+    }
+    lentos = contados = 0;
+  }
+
+  const inicio = performance.now();
+  let anterior = 0;
+  let posicion: number | null = null;
+  const tono = new Color();
+
+  function dibujar(y: number, tiempo: number, dt: number) {
+    const { ancho, alto } = medidas;
+    const esVertical = vertical.matches;
+
+    // ---- cuánto avanzó cada momento del recorrido
+    const enPortada = Math.min(1, y / PORTADA);
+    const abierto = tramo(enPortada, 0.02, 0.5);
+    const achica = paso(enPortada, 0.52, 0.68);
+    const vuelve = paso(y, 6.3, 7.2);
+    const cerca = paso(y, 3.75, 4.75) * (1 - vuelve);
+    const calma = mezclar(1, 0.55, achica) * (1 - cerca * 0.92);
+    // tratamientos
+    const z = Math.max(0, y - 7.2);
+    const blanqueamiento = paso(z, 0, 0.55);
+    const resina = paso(z, 1.0, 1.45);
+    const porcelana = paso(z, 2.15, 2.6);
+    // fila de dientes y foto
+    const saleLamina = paso(y, 10.35, 10.75);
+    const enFila = paso(y, 10.45, 11.35);
+    const haciaFoto = paso(y, 12.05, 12.8);
+    const enFoto = haciaFoto * (1 - paso(y, 14.27, 14.85));
+    const abreFoto = paso(y, 12.78, 13.4);
+    const cierraFoto = paso(y, 13.95, 14.3);
+    const conVecinos = y > 10.3 && y < 13.6;
+    // consulta y turno
+    const enConsulta = y > 13.6;
+    const miramos = paso(y, 14.45, 15.45);
+    const probamos = paso(y, 15.4, 15.75);
+    const decidis = paso(y, 16.4, 16.8);
+    const enTurno = paso(y, 18.0, 18.5);
+
+    // ---- cursor y arrastre
+    const seguir = 1 - Math.exp(-dt * 5);
+    cursorSuave.x += (cursor.x - cursorSuave.x) * seguir;
+    cursorSuave.y += (cursor.y - cursorSuave.y) * seguir;
+    if (Math.abs(velocidad) > 0.02) yaGiro = true;
+    velocidad *= Math.exp(-dt * 2.6);
+    giroManual += velocidad * dt * 30;
+    if (arrastre === null) giroManual *= Math.exp(-dt * 0.9);
+
+    // ---- giro de la pieza
+    let giro =
+      mezclar(mezclar(mezclar(0.34, 0, paso(y, 3.75, 4.75)), 0.3, vuelve), -0.62, porcelana) -
+      resina * (1 - porcelana) * 0.95;
+    if (enConsulta) {
+      giro = mezclar(0.3 - Math.PI * 2, 0.3, miramos) + mezclar(0, -0.88, probamos) + mezclar(0, 0.92, decidis);
+    } else if (y > 10.3) {
+      giro = mezclar(giro, 0, enFila);
+    }
+    const alAbrirse = mezclar(-Math.PI * 2.75, 0.34, 1 - Math.pow(1 - tramo(enPortada, 0, 0.6), 1.7)) - 0.34;
+    const porMano =
+      (giroManual * (1 - cerca) + cursorSuave.x * 0.62 * calma) *
+      (1 - (conVecinos ? enFila * 0.75 : 0)) *
+      (1 - enFoto);
+    const vaiven = Math.sin(tiempo * 0.55) * (conCursor.matches ? 0.07 : 0.2) * (1 - cerca) * (1 - enFoto);
+    const alEntrar = -1.6 * Math.exp(-tiempo * 1.5);
+    // Cada diente da una vuelta hacia adelante y queda con la encía arriba, como en la boca.
+    const vuelta = (orden: number) =>
+      Math.PI * (paso(y, 12.05 + 0.04 * orden, 12.62 + 0.04 * orden) + paso(y, 14.28, 14.95));
+    pieza.rotation.set(
+      cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta(0),
+      alAbrirse + giro + porMano + vaiven + alEntrar,
+      Math.sin(tiempo * 0.43) * 0.012,
+    );
+
+    // ---- materiales: mármol que se abre, color de lo que se toca y lámina
+    uniformes.abierto.value = abierto <= 0 ? -0.2 : mezclar(0.02, 1.48, Math.pow(abierto, 0.9));
+    uniformes.tiempo.value = tiempo;
+    uniformes.cerca.value = cerca;
+    uniformes.blanco.value = blanqueamiento * (1 - resina) * 0.9;
+    uniformes.toca.value.set(resina * (1 - porcelana) * 0.34, porcelana * 0.9 * (1 - saleLamina));
+    piedra.visible = abierto < 1;
+
+    const esPorcelana = porcelana > 0.02;
+    let laminaVisible = esPorcelana ? paso(z, 2.25, 2.6) : resina;
+    let separada = esPorcelana ? mezclar(1.0, 0.42, paso(z, 2.2, 3.0)) : mezclar(0.9, 0.36, paso(z, 1.05, 1.7));
+    if (enConsulta) {
+      laminaVisible = probamos * (1 - paso(y, 16.6, 16.95));
+      separada = mezclar(mezclar(1.1, 0.012, paso(y, 15.6, 16.15)), 1.0, decidis);
+    } else if (saleLamina > 0) {
+      laminaVisible = 1 - saleLamina;
+      separada = 0.42 + saleLamina * 0.7;
+    }
+    uniformes.toda.value = esPorcelana ? 1 : 0;
+    uniformes.visible.value = laminaVisible;
+    uniformes.separada.value = separada;
+    cubierta.visible = laminaVisible > 0.01;
+
+    // ---- la foto se ubica por la sonrisa
+    const pisoFoto = esVertical ? medidas.natural - 10 : alto;
+    const altoFoto = esVertical
+      ? Math.min(pisoFoto - 84, ancho * 1.08)
+      : Math.min(alto * 0.97, ancho * 0.62);
+    const k = altoFoto / FOTO.alto;
+    const fotoX = (esVertical ? ancho * 0.5 : ancho * 0.73) - 465 * k;
+    const fotoY = pisoFoto - altoFoto;
+    const boca = { x: fotoX + FOTO.bocaX * k, y: fotoY + FOTO.bocaY * k };
+    const elegido = { x: fotoX + FOTO.dienteX * k, y: fotoY + FOTO.dienteY * k };
+    const zoomFoto = mezclar(3.4, 1, abreFoto) + cierraFoto * 3;
+    const lejos = Math.hypot(Math.max(boca.x, ancho - boca.x), Math.max(boca.y, alto - boca.y)) * 1.7;
+    const radio = enConsulta
+      ? lejos * Math.pow((15 * k * zoomFoto) / lejos, cierraFoto)
+      : paso(y, 12.7, 12.84) * 62 * k * 3.4 * 1.45 + Math.pow(tramo(y, 12.82, 13.25), 1.6) * lejos;
+
+    // El diente en 3D nunca convive con la cara: se va cuando solo se ve la boca
+    // y vuelve cuando solo se ve un diente.
+    const tapados = enConsulta ? cierraFoto < 0.93 : y > 12.85;
+    pieza.visible = !tapados;
+
+    // ---- altura, apoyos y vecinos
+    const salto = Math.sin(Math.PI * paso(enPortada, 0.06, 0.56)) * 0.34;
+    pieza.position.y = 1.22 + salto + Math.sin(Math.PI * tramo(y, 12.05, 12.65)) * 0.25;
+    const tamanoApoyo = mezclar(3.1, 2.1, abierto);
+    apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
+    apoyo.material.opacity = (1 - salto * 1.7) * (1 - enFoto);
+    vecinos.mover(y, { tiempo, cursor: cursorSuave.x, haciaFoto, tapados, vuelta });
+
+    // ---- fondo: cada acto tiene su luz (perla, marfil, cielo claro y blanco)
+    fondo.visible = enFoto < 0.995;
+    if (fondo.material.transparent !== enFoto > 0) {
+      fondo.material.transparent = enFoto > 0;
+      fondo.material.needsUpdate = true;
+    }
+    fondo.material.opacity = 1 - enFoto;
+    fondo.material.color
+      .set("#e9ebef")
+      .lerp(tono.set("#efebe2"), paso(y, 5.6, 7.1))
+      .lerp(tono.set("#dbe7ef"), paso(y, 10.4, 11.3))
+      .lerp(tono.set("#f0eeec"), paso(y, 14.2, 15.2))
+      .lerp(tono.set("#f7f7f7"), paso(y, 17.9, 18.6));
+
+    // ---- cámara
+    const elevacion =
+      mezclar(mezclar(0.05, 0.23, paso(enPortada, 0, 0.5)), 0.02, enFoto) - cursorSuave.y * 0.05 * calma;
+    const azimut = cursorSuave.x * 0.12 * calma;
+    camara.position
+      .set(
+        Math.sin(azimut) * Math.cos(elevacion),
+        Math.sin(elevacion),
+        Math.cos(azimut) * Math.cos(elevacion),
+      )
+      .multiplyScalar(DISTANCIA_CAMARA);
+    camara.position.y += 1.15;
+    camara.lookAt(0, 1.2 + salto * 0.5, 0);
+    camara.rotateZ(-0.123 * enFoto);
+    camara.aspect = ancho / alto;
+
+    // ---- las tres luces se juntan en blanco cuando el diente queda a la vista
+    const juntas = paso(enPortada, 0.26, 0.54);
+    luces.abarcar(conVecinos && y > 10.45 ? mezclar(2.6, 5.2, enFila) : 2.6);
+    luces.ubicar(
+      (1.25 + Math.sin(tiempo * 0.4) * 0.08) * (1 - juntas),
+      cursorSuave.x * 0.35 * (1 - cerca) + Math.sin(enPortada * 6) * 0.25,
+      camara.up,
+    );
+    for (const { luz } of luces.luces) luz.shadow.intensity = 1 - enFoto;
+    escena.environmentRotation.y =
+      cursorSuave.x * -0.5 * (1 - cerca) +
+      (Math.min(enPortada, 0.66) - 0.66) * 3 +
+      cerca * (0.95 - (y - 4.6) * 0.42);
+    render.toneMappingExposure = mezclar(mezclar(1.12, 1.2, juntas), 0.93, cerca);
+
+    // ---- encuadre: alto de la pieza y centro, en píxeles, según el lugar que deja el texto
+    const techo = esVertical ? 82 : 74;
+    const libre = alto - techo - 8;
+    let altoPieza: number;
+    let x: number;
+    let yCentro: number;
+    if (enConsulta) {
+      altoPieza = esVertical
+        ? mezclar(Math.max(100, (medidas.consulta - 84) * 0.88), Math.max(84, (medidas.turno - 78) * 0.86), enTurno)
+        : mezclar(alto * 0.72, alto * 0.64, enTurno);
+      x = ancho * (esVertical ? 0.56 : 0.73);
+      yCentro = esVertical
+        ? mezclar((medidas.consulta + 70) / 2, (medidas.turno + 68) / 2, enTurno)
+        : alto / 2;
+    } else if (vuelve > 0) {
+      altoPieza = esVertical ? Math.max(100, (medidas.tratamientos - 84) * 0.88) : alto * 0.7;
+      x = ancho * (esVertical ? 0.56 : 0.73);
+      yCentro = esVertical ? (medidas.tratamientos + 70) / 2 : alto / 2;
+      if (y > 10.3) {
+        const altoFila = esVertical
+          ? Math.min(ancho * 0.56, (medidas.natural - 100) * 0.62)
+          : Math.min(ancho * 0.3, alto * 0.47);
+        altoPieza = mezclar(altoPieza, altoFila, enFila);
+        x = mezclar(x, ancho / 2 - (CENTRO_FILA * altoFila) / ALTO_DIENTE, enFila);
+        yCentro = mezclar(
+          yCentro,
+          esVertical ? (medidas.natural + 72) / 2 : alto * 0.9 - altoFila / 2,
+          enFila,
+        );
+      }
+    } else {
+      const grande =
+        Math.min(libre * (esVertical ? 0.86 : 0.9), esVertical ? (ancho - 24) * 1.02 : ancho * 0.58) *
+        mezclar(esVertical ? 1 : 1.08, 1, paso(enPortada, 0, 0.3));
+      const chico = esVertical ? Math.max(110, (medidas.portada - 24) * 0.84) : alto * 0.64;
+      altoPieza = mezclar(grande, chico, achica);
+      x = mezclar(ancho / 2, ancho * (esVertical ? 0.6 : 0.73), achica);
+      yCentro = mezclar(
+        techo + libre * (esVertical ? 0.44 : 0.5),
+        esVertical ? (medidas.portada + 6) / 2 : alto / 2,
+        achica,
+      );
+    }
+    // Sobre la foto, el diente ocupa el lugar y el tamaño del que está en la sonrisa.
+    if (enFoto > 0) {
+      const s = enConsulta ? 4 : zoomFoto;
+      x = mezclar(x, boca.x + (elegido.x - boca.x) * s, enFoto);
+      yCentro = mezclar(yCentro, boca.y + (elegido.y - boca.y) * s, enFoto);
+      altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(FOTO.altoDiente * k * s), enFoto));
+    }
+    // De cerca, el esmalte llena la pantalla.
+    const lleno = Math.max(ancho / 0.27, alto / 0.42);
+    const altoFinal = altoPieza * Math.pow(lleno / altoPieza, cerca);
+    const alCentro = Math.sqrt(tramo(altoFinal, altoPieza, lleno));
+    x = mezclar(x, ancho / 2, alCentro);
+    yCentro = mezclar(yCentro, alto / 2, alCentro);
+
+    const altoReal =
+      (ALTO_DIENTE / (2 * Math.tan((camara.fov * Math.PI) / 360) * DISTANCIA_CAMARA)) * alto;
+    camara.zoom = altoFinal / altoReal;
+    camara.setViewOffset(ancho, alto, ancho / 2 - x, alto / 2 - yCentro, ancho, alto);
+    camara.updateProjectionMatrix();
+    render.render(escena, camara);
+
+    // ---- textos
+    const portadaVisible = 1 - tramo(y, 3.62, 3.95);
+    portada.style.opacity = String(portadaVisible);
+    portada.style.visibility = portadaVisible ? "visible" : "hidden";
+    portada.classList.toggle("entra", enPortada > (esVertical ? 0.665 : 0.61));
+    frase.classList.toggle("entra", enPortada > 0.13 && enPortada < 0.5);
+    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && enPortada < 0.5);
+    duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
+    duda.classList.toggle("responde", y > DUDA.responde);
+    for (const { caja, pasos } of cajas) {
+      let alguno = false;
+      for (const { elemento, tramo: [entra, sale] } of pasos) {
+        const activo = y >= entra && y < sale;
+        elemento.classList.toggle("entra", activo);
+        alguno ||= activo;
+      }
+      caja.classList.toggle("entra", alguno);
+    }
+    barra.classList.toggle("sin-boton", (enPortada > 0.6 && portadaVisible > 0) || y > 18.2);
+
+    // ---- foto: sigue el mismo alejamiento, de los dientes a la cara
+    const fotoVisible = y > 12.7 && y < 14.5 ? 1 - tramo(y, 14.28, 14.38) : 0;
+    foto.style.visibility = fotoVisible > 0 ? "visible" : "hidden";
+    if (fotoVisible > 0) {
+      const soloBoca = y < 12.95 || cierraFoto > 0.7;
+      const cx = boca.x + (elegido.x - boca.x) * zoomFoto * cierraFoto;
+      const cy = boca.y + (elegido.y - boca.y) * zoomFoto * cierraFoto;
+      const mascara = `radial-gradient(circle at ${cx}px ${cy}px,#000 ${radio * 0.62}px,transparent ${radio}px)`;
+      foto.style.opacity = String(fotoVisible);
+      foto.style.mixBlendMode = soloBoca ? "normal" : "multiply";
+      foto.style.filter = soloBoca ? "brightness(.955)" : "none";
+      foto.style.maskImage = mascara;
+      foto.style.setProperty("-webkit-mask-image", mascara);
+      imagen.style.width = `${altoFoto * FOTO.proporcion}px`;
+      imagen.style.left = `${fotoX}px`;
+      imagen.style.top = `${fotoY}px`;
+      imagen.style.transform = `scale(${zoomFoto})`;
+    }
+    raiz.classList.add("lista");
+  }
+
+  function cuadro() {
+    const ahora = performance.now();
+    const pasaron = ahora - anterior;
+    const dt = Math.min(0.05, pasaron / 1000);
+    anterior = ahora;
+    cuidarFluidez(pasaron);
+
+    const { top, bottom } = seccion.getBoundingClientRect();
+    if (bottom <= 0) {
+      barra.classList.remove("sin-boton");
+      return;
+    }
+    if (hayQueMedir) medir();
+    const destino = Math.max(0, Math.min(LARGO, -top / medidas.unidad));
+    // Sigue al scroll con suavidad, salvo en un salto largo.
+    if (posicion === null || Math.abs(destino - posicion) > 2) posicion = destino;
+    posicion += (destino - posicion) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(destino - posicion) < 0.001) posicion = destino;
+    dibujar(posicion, (ahora - inicio) / 1000, dt);
+  }
+
+  if (!quieta) render.setAnimationLoop(cuadro);
+
+  return {
+    posar(pantalla) {
+      medir();
+      dibujar(pantalla, 9, 0);
+    },
+    desmontar() {
+      render.setAnimationLoop(null);
+      observador.disconnect();
+      escena.traverse((objeto) => {
+        if (!(objeto instanceof Mesh)) return;
+        objeto.geometry.dispose();
+        for (const material of [objeto.material].flat() as Material[]) {
+          if ("map" in material && material.map instanceof Texture) material.map.dispose();
+          material.dispose();
+        }
+      });
+      for (const { luz } of luces.luces) luz.dispose();
+      sombraMarmol.dispose();
+      for (const { value } of Object.values(uniformes)) if (value instanceof Texture) value.dispose();
+      reflejos.dispose();
+      render.dispose();
+    },
+  };
+}

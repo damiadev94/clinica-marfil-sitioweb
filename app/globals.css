@@ -1,0 +1,833 @@
+/*
+  Orden: base, barra y botones, piezas de cada escena, versión animada, versión fija, pantallas.
+
+  Pantallas:
+  - vertical: celular o ventana más alta que ancha. La imagen va arriba y el texto abajo.
+  - baja: celular chico.
+  - acostada: celular en horizontal.
+  La versión fija es la de base; `html.animada` la pone app/modo.ts.
+*/
+
+:root {
+  color-scheme: light;
+  --fondo: #eef1f4;
+  --tinta: #14161f;
+  --tinta-suave: #565b69;
+  --violeta: #6f5ff0;
+  --margen: max(20px, 4vw);
+  --llegada: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* La curva del diente: arriba apenas redondeada, abajo más. */
+  --curva: 14px 14px 24px 24px / 12px 12px 26px 26px;
+  --curva-invertida: 24px 24px 14px 14px / 26px 26px 12px 12px;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 17px/1.5 var(--texto-familia), system-ui, sans-serif;
+  overflow-x: clip;
+}
+a {
+  color: inherit;
+}
+:is(a, button, select):focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-wrap: balance;
+}
+em {
+  font-family: var(--letra-familia, inherit);
+  font-style: normal;
+  font-weight: var(--letra-peso, inherit);
+  font-size: var(--letra-cuerpo, 1em);
+  letter-spacing: var(--letra-espacio, inherit);
+  line-height: var(--letra-alto, inherit);
+}
+
+/* ---------- barra y botones ---------- */
+
+.barra {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  padding-inline: var(--margen);
+  font-weight: 500;
+}
+.marca {
+  padding-block: 8px;
+  font-size: 23px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.marca small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.boton {
+  display: inline-block;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: var(--curva);
+  background: var(--tinta);
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-radius 0.35s,
+    background 0.2s;
+}
+.boton:hover {
+  border-radius: var(--curva-invertida);
+  background: #2a2d3b;
+}
+.barra .boton {
+  padding: 11px 20px;
+  border-radius: 11px 11px 19px 19px / 10px 10px 20px 20px;
+  font-size: 16px;
+}
+.enlace,
+.saltar {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.enlace {
+  padding: 0;
+  background: none;
+  text-decoration: underline;
+}
+/* Solo aparece al llegar con el teclado. */
+.saltar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% -200%;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: #fff;
+}
+.saltar:focus-visible {
+  translate: -50% 0;
+}
+html:not(.animada) .solo-animada,
+html.animada .solo-fija {
+  display: none;
+}
+
+/* ---------- escenas ---------- */
+
+.historia,
+.marco {
+  position: relative;
+}
+
+/* 1. portada */
+.fija-portada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100svh;
+  object-fit: cover;
+  object-position: 60% 50%;
+}
+.portada {
+  z-index: 2;
+  width: 60%;
+}
+.portada h1 {
+  font-size: clamp(38px, 6.9vw, 124px);
+  line-height: 0.92;
+}
+.portada h1 em {
+  display: block;
+  margin-top: 0.04em;
+  line-height: var(--letra-alto-portada, var(--letra-alto, inherit));
+}
+.portada p {
+  max-width: 38ch;
+  margin: 30px 0 26px;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
+.frase {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: var(--margen);
+  width: 26%;
+  translate: 0 -50%;
+  font-size: clamp(30px, 4.2vw, 72px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+.frase em {
+  display: block;
+}
+.ayuda {
+  position: absolute;
+  z-index: 2;
+  bottom: 22px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 20px;
+  border-radius: 14px 14px 22px 22px / 12px 12px 22px 22px;
+  background: #fff;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.ayuda svg {
+  width: 26px;
+  height: 12px;
+}
+
+/* 2. la duda */
+.duda {
+  display: grid;
+  padding-inline: var(--margen);
+}
+.duda h2 {
+  font-size: clamp(56px, 12.4vw, 220px);
+  letter-spacing: -0.06em;
+  line-height: 0.88;
+}
+.duda em,
+.turno em {
+  line-height: 0;
+}
+.duda p {
+  justify-self: end;
+  max-width: 24ch;
+  margin-top: clamp(20px, 3vw, 40px);
+  margin-right: 4vw;
+  font-size: clamp(22px, 2.4vw, 36px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* 3 a 6. cada caja tiene pasos */
+.caja {
+  z-index: 2;
+  display: grid;
+}
+.guia {
+  grid-row: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.guia i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--violeta);
+}
+.paso p {
+  max-width: 38ch;
+  margin-top: 12px;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
+
+/* 3. tratamientos: la respuesta es lo más grande */
+.tratamientos h2 {
+  font-size: clamp(20px, 1.9vw, 30px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.tratamientos b {
+  display: block;
+  margin: 14px 0 0 -0.05em;
+  font-size: clamp(56px, 9.5vw, 166px);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 0.86;
+  text-wrap: balance;
+}
+.tratamientos .paso p {
+  margin-top: 28px;
+}
+
+/* 4. natural */
+.foto {
+  position: relative;
+  overflow: hidden;
+  background: #eceef2;
+}
+.foto img {
+  display: block;
+  width: 100%;
+  height: 70svh;
+  object-fit: cover;
+  object-position: 46% 50%;
+}
+.natural h2 {
+  font-size: clamp(44px, 9.1vw, 160px);
+  line-height: 0.95;
+}
+.natural .paso p {
+  margin-top: 26px;
+}
+
+/* 5. la consulta */
+.consulta h2 {
+  margin-left: -0.04em;
+  font-size: clamp(56px, 10.2vw, 176px);
+  line-height: 0.95;
+}
+.consulta .paso:last-child h2 {
+  font-size: clamp(40px, 6vw, 104px);
+}
+.consulta .paso p {
+  font-size: clamp(17px, 1.5vw, 22px);
+}
+.consulta .paso h2 + p {
+  margin-top: 26px;
+}
+.equipo {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  list-style: none;
+}
+.equipo li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.equipo i {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 38% 38% 50% 50% / 30% 30% 62% 62%;
+  background: linear-gradient(#fff, #e6dccb);
+}
+.equipo span {
+  display: block;
+  color: var(--tinta-suave);
+}
+.caja .paso .nota {
+  font-size: 15px;
+  color: var(--tinta-suave);
+}
+
+/* 6. el turno */
+.turno h2 {
+  font-size: clamp(38px, 5.8vw, 104px);
+  line-height: 0.92;
+}
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 460px;
+  margin-top: 24px;
+}
+form label {
+  display: grid;
+  gap: 5px;
+  font-size: 15px;
+}
+form label:first-child {
+  grid-column: 1 / -1;
+}
+form .boton {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+select {
+  width: 100%;
+  height: 50px;
+  padding: 11px 38px 11px 12px;
+  border: 1px solid #868d9b;
+  border-radius: 14px;
+  appearance: none;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' fill='none' stroke='%2314161f' stroke-width='1.6'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+}
+.turno .paso .confirmacion {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: 16px 16px 28px 28px;
+  background: #fff;
+  font-size: 17px;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  justify-content: space-between;
+  padding: 22px var(--margen) 90px;
+  font-size: 15px;
+}
+
+/* ---------- versión animada: todo comparte una pantalla ---------- */
+
+.animada .historia {
+  /* 20 pantallas: el mismo número que LARGO en escena/guion.ts. */
+  height: 2000vh;
+}
+.animada .marco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.animada .marco:active {
+  cursor: grabbing;
+}
+.animada :is(.fija-portada, .fija) {
+  display: none;
+}
+.animada canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.animada.lista canvas {
+  animation: aparecer 1.4s var(--llegada) both;
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+.animada :is(.portada, .duda, .caja) {
+  position: absolute;
+}
+.animada .portada {
+  top: clamp(92px, 13vh, 150px);
+  left: var(--margen);
+  user-select: none;
+  pointer-events: none;
+}
+.animada .portada.entra {
+  pointer-events: auto;
+}
+.animada .portada > * {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.5s,
+    transform 0.7s var(--llegada);
+}
+.animada .portada.entra > * {
+  opacity: 1;
+  transform: none;
+}
+.animada .portada.entra > :nth-child(2) {
+  transition-delay: 0.12s;
+}
+.animada .portada.entra > :nth-child(3) {
+  transition-delay: 0.24s;
+}
+.animada .duda {
+  z-index: 2;
+  inset: 0;
+  place-content: center;
+  pointer-events: none;
+}
+.animada .caja {
+  top: clamp(104px, 16vh, 170px);
+  left: var(--margen);
+  width: 56%;
+}
+.animada .natural {
+  top: clamp(92px, 12vh, 130px);
+  width: calc(100% - 2 * var(--margen));
+}
+.animada .caja .paso {
+  grid-area: 2 / 1;
+}
+.animada .natural .paso {
+  grid-area: 1 / 1;
+}
+.animada .guia {
+  margin-bottom: 26px;
+}
+.animada .consulta .guia {
+  margin-bottom: 10px;
+}
+
+/* Los textos salen rápido y entran despacio, sin cruzarse. */
+.animada :is(.frase, .ayuda, .duda > *, .paso, .guia) {
+  opacity: 0;
+  transform: translateY(22px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s,
+    transform 0s 0.16s;
+}
+.animada
+  :is(.frase.entra, .ayuda.entra, .duda.entra > h2, .duda.entra.responde > p, .paso.entra, .caja.entra .guia) {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.4s 0.16s,
+    transform 0.7s 0.16s var(--llegada);
+}
+.animada .turno .paso.entra {
+  pointer-events: auto;
+}
+.ayuda.entra svg {
+  animation: vaiven 1.8s ease-in-out infinite;
+}
+@keyframes vaiven {
+  0%,
+  100% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+.animada .foto {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  visibility: hidden;
+  background: none;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.animada .foto img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  /* El centro de la sonrisa: la foto crece desde ahí. */
+  transform-origin: 44.83% 72.12%;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent);
+}
+
+/* ---------- versión fija: una escena debajo de la otra ---------- */
+
+html:not(.animada) {
+  scroll-padding-top: 68px;
+}
+html:not(.animada) :is(canvas, .frase, .ayuda) {
+  display: none;
+}
+html:not(.animada) .barra {
+  background: color-mix(in srgb, var(--fondo) 92%, transparent);
+}
+html:not(.animada) .portada {
+  position: relative;
+  min-height: 100svh;
+  margin-left: var(--margen);
+  padding-top: clamp(104px, 22vh, 260px);
+}
+html:not(.animada) .duda {
+  place-content: center start;
+  padding-block: 18vh;
+  background: #f7f8fa;
+}
+html:not(.animada) .caja {
+  gap: 72px;
+  padding: 12vh var(--margen);
+}
+html:not(.animada) .natural {
+  gap: 0;
+}
+html:not(.animada) .paso .fija {
+  width: 100%;
+  height: auto;
+}
+html:not(.animada) .natural [aria-hidden] {
+  display: none;
+}
+html:not(.animada) .tratamientos b {
+  font-size: clamp(44px, 6vw, 90px);
+}
+
+/* ---------- pantallas ---------- */
+
+@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
+  .animada .natural h2 {
+    white-space: nowrap;
+  }
+  .animada .natural .paso:first-child em {
+    line-height: 0;
+  }
+  .animada .natural .paso:nth-child(2) h2 {
+    width: min-content;
+    font-size: clamp(44px, 8.6vw, 150px);
+    line-height: 0.88;
+    white-space: normal;
+  }
+  .animada .natural .paso:nth-child(2) em {
+    display: block;
+    white-space: nowrap;
+  }
+  html:not(.animada) .tratamientos .paso {
+    display: grid;
+    grid-template: auto auto auto 1fr / 1fr 1fr;
+    column-gap: 5vw;
+  }
+  html:not(.animada) .paso .fija {
+    grid-area: 1 / 2 / 5 / 3;
+  }
+  html:not(.animada) .consulta h2,
+  html:not(.animada) .consulta .paso:last-child h2 {
+    font-size: clamp(44px, 5.6vw, 92px);
+  }
+}
+
+/* vertical */
+@media (max-width: 819px), (max-aspect-ratio: 1/1) {
+  .marca {
+    font-size: 21px;
+  }
+  .marca small {
+    font-size: 14px;
+  }
+  .animada .barra.sin-boton .boton {
+    visibility: hidden;
+  }
+
+  .portada {
+    width: auto;
+  }
+  .portada h1 {
+    font-size: 11.6vw;
+  }
+  .portada p {
+    max-width: 44ch;
+    margin: 16px 0 18px;
+  }
+  .frase {
+    top: auto;
+    right: var(--margen);
+    bottom: 84px;
+    width: auto;
+    translate: none;
+    font-size: clamp(28px, 9.4vw, 64px);
+  }
+  .frase em {
+    display: inline;
+  }
+  .ayuda {
+    bottom: max(22px, env(safe-area-inset-bottom));
+  }
+
+  .duda h2 {
+    font-size: 18.5vw;
+    line-height: 0.9;
+  }
+  .duda p {
+    justify-self: start;
+    margin-right: 0;
+  }
+
+  .guia {
+    font-size: 16px;
+  }
+  .animada .guia {
+    margin-bottom: 14px;
+  }
+  .paso p,
+  .tratamientos .paso p {
+    margin-top: 12px;
+  }
+  .tratamientos b {
+    margin-top: 4px;
+    font-size: clamp(48px, 16.5vw, 120px);
+  }
+  .natural h2 {
+    font-size: clamp(38px, 13.6vw, 110px);
+    line-height: 0.92;
+  }
+  .natural em {
+    display: block;
+    line-height: var(--letra-alto-vertical, inherit);
+  }
+  .natural .paso p,
+  .consulta .paso h2 + p {
+    margin-top: 14px;
+  }
+  .consulta h2 {
+    font-size: clamp(56px, 19vw, 150px);
+  }
+  .consulta .paso:last-child h2 {
+    font-size: clamp(34px, 10.5vw, 80px);
+  }
+  .equipo {
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .equipo i {
+    width: 44px;
+    height: 44px;
+  }
+  .caja .paso .nota {
+    margin-top: 8px;
+  }
+  .turno h2 {
+    font-size: clamp(31px, 9.6vw, 76px);
+  }
+  form {
+    gap: 10px;
+    max-width: none;
+    margin-top: 14px;
+  }
+  form .boton {
+    justify-self: stretch;
+  }
+  select {
+    height: 46px;
+    padding-block: 8px;
+  }
+
+  .animada .portada {
+    top: auto;
+    right: var(--margen);
+    bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  .animada .caja {
+    top: auto;
+    right: var(--margen);
+    bottom: max(34px, calc(env(safe-area-inset-bottom) + 18px));
+    width: auto;
+  }
+
+  html:not(.animada) .fija-portada {
+    height: 56svh;
+    object-position: 88% 50%;
+  }
+  html:not(.animada) .portada {
+    min-height: 0;
+    margin-right: var(--margen);
+    padding: calc(56svh + 20px) 0 40px;
+  }
+  html:not(.animada) .paso .fija {
+    display: block;
+    max-height: 60svh;
+    margin-bottom: 16px;
+    object-fit: cover;
+  }
+}
+
+/* baja */
+@media (max-width: 819px) and (max-height: 680px) {
+  .portada h1 {
+    font-size: 10.4vw;
+  }
+  .portada p {
+    margin-bottom: 14px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .marco .boton {
+    padding-block: 11px;
+  }
+  .frase {
+    bottom: 74px;
+  }
+  .duda h2 {
+    font-size: 17vw;
+  }
+  .animada .tratamientos .guia {
+    margin-bottom: 8px;
+  }
+  .paso p {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .tratamientos b {
+    font-size: 15vw;
+  }
+  .turno h2 {
+    font-size: 28px;
+  }
+}
+
+/* acostada */
+@media (max-width: 819px) and (min-aspect-ratio: 5/4) {
+  .frase {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    translate: 0 -50%;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  .portada h1,
+  .tratamientos b,
+  .natural h2,
+  .animada .natural .paso:nth-child(2) h2,
+  .consulta h2,
+  .turno h2 {
+    font-size: 32px;
+  }
+  .consulta .paso:last-child h2 {
+    font-size: 28px;
+  }
+  .duda h2 {
+    font-size: 15vh;
+  }
+  .animada .caja {
+    bottom: 14px;
+  }
+  .paso p {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .equipo {
+    grid-template-columns: 1fr 1fr;
+  }
+  form {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    max-width: none;
+    margin-top: 10px;
+  }
+  form label:first-child {
+    grid-column: auto;
+  }
+}
