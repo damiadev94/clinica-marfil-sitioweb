@@ -37,6 +37,7 @@ El HTML llega en su **versión fija**, que se lee completa sin JavaScript. Antes
 
 - **El 3D es three.js directo.** Hay una sola escena atada al scroll que cambia cada cuadro; React solo la monta y la desmonta.
 - **Las formas van comprimidas** en `escena/recursos/geometria.bin`. El original está en `recursos/geometria.json`; si cambia, correr `npm run geometria`.
+- **La piedra es maciza, no una cáscara.** `escena/recursos/campo.bin` guarda, para cada punto, cuándo se parte; el material busca ahí la cara de la rotura. La textura se hornea en Blender.
 - **La foto y el diente 3D se alinean por medidas fijas** (`FOTO`, en `escena/escena.ts`). Si se cambia la foto, hay que medir de nuevo.
 - **El formulario no envía ni guarda nada.** Muestra una confirmación de ejemplo.
 - **No hay datos estructurados de clínica** para buscadores, porque la clínica no existe.

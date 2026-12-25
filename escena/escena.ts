@@ -71,7 +71,10 @@ export async function montarEscena(
   });
   // Si la placa de video no acepta un material, three.js sigue sin dibujarlo: hay que avisar.
   let materialRoto = false;
-  render.debug.onShaderError = () => (materialRoto = true);
+  render.debug.onShaderError = (gl, programa, vertices, fragmentos) => {
+    materialRoto = true;
+    console.warn(gl.getProgramInfoLog(programa), gl.getShaderInfoLog(vertices), gl.getShaderInfoLog(fragmentos));
+  };
   render.toneMapping = NeutralToneMapping;
   render.shadowMap.enabled = true;
   render.shadowMap.type = PCFShadowMap;
@@ -250,8 +253,7 @@ export async function montarEscena(
     );
 
     // ---- materiales: mármol que se abre, color de lo que se toca y lámina
-    uniformes.abierto.value = abierto <= 0 ? -0.2 : mezclar(0.02, 1.48, Math.pow(abierto, 0.9));
-    uniformes.tiempo.value = tiempo;
+    uniformes.abierto.value = mezclar(-0.09, 1.42, Math.pow(abierto, 0.9));
     uniformes.cerca.value = cerca;
     uniformes.blanco.value = blanqueamiento * (1 - resina) * 0.9;
     uniformes.toca.value.set(resina * (1 - porcelana) * 0.34, porcelana * 0.9 * (1 - saleLamina));
