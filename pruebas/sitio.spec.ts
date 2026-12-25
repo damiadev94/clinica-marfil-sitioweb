@@ -52,6 +52,7 @@ test.describe("con animación", () => {
       page.evaluate((n) => scrollTo(0, (n * document.querySelector("section")!.offsetHeight) / 20), pantallas);
     await bajar(3.2);
     await expect(page.locator(".portada")).toHaveClass(/entra/);
+    await expect(page.locator(".foto")).toBeVisible(); // la persona que sonríe, al lado
     await bajar(8);
     await expect(page.locator(".tratamientos .paso.entra")).toContainText("Blanqueamiento");
   });

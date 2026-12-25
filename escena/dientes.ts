@@ -103,45 +103,37 @@ export function crearVecinos(
   return {
     objetos: vecinos.flatMap(({ grupo, apoyo }) => [grupo, apoyo]),
 
-    /** Salen de atrás del diente, uno por uno, y se van con él hacia la foto. */
+    /** Salen de atrás del diente, uno por uno, y se vuelven a guardar en el orden contrario. */
     mover(
       y: number,
-      { tiempo, cursor, haciaFoto, tapados, vuelta }: {
-        tiempo: number;
-        cursor: number;
-        haciaFoto: number;
-        tapados: boolean;
-        vuelta: (orden: number) => number;
-      },
+      { tiempo, cursor }: { tiempo: number; cursor: number },
     ) {
-      const enEscena = y > 10.45 && y < 13.6;
+      const enEscena = y > 10.45 && y < 14.6;
       for (const v of vecinos) {
         v.grupo.visible = v.apoyo.visible = enEscena;
         if (!enEscena) continue;
 
-        const avance = tramo(y, 10.5 + v.orden * 0.1, 11.15 + v.orden * 0.1);
+        const avance =
+          tramo(y, 10.5 + v.orden * 0.1, 11.15 + v.orden * 0.1) *
+          (1 - tramo(y, 13.95 - v.orden * 0.08, 14.5 - v.orden * 0.08));
         const alCostado = paso(avance, 0, 0.75);
         const alFrente = paso(avance, 0.45, 1);
         const mirada = Math.max(-0.3, Math.min(0.3, (cursor * 4.2 - v.distancia) * 0.05));
-        const salto = Math.sin(Math.PI * tramo(y, 12.05 + 0.04 * v.orden, 12.65 + 0.04 * v.orden));
-        // En la boca se alinean por el borde, no por la base.
-        const enBoca = 1.215 * v.alto - 1.215 + 0.03 * v.distancia ** 2 + (v.alto < 0.93 ? 0.1 : 0.06);
 
-        v.grupo.visible = avance > 0 && !tapados;
+        v.grupo.visible = avance > 0;
         v.grupo.scale.setScalar(0.6 + 0.4 * paso(avance, 0, 0.12));
         v.grupo.position.set(
           v.x * alCostado,
-          1.215 * v.alto + 0.01 + salto * 0.25 + haciaFoto * enBoca,
+          1.215 * v.alto + 0.01,
           mezclar(-1.35, v.z, alFrente),
         );
         v.grupo.rotation.y =
           (v.giro + mirada) * alFrente + Math.sin(tiempo * 0.5 + v.orden) * 0.02;
-        v.malla.rotation.x = vuelta(v.orden);
 
         v.apoyo.visible = alFrente > 0;
         v.apoyo.position.set(v.grupo.position.x, 0.004 - 0.0005 * v.orden, v.grupo.position.z);
         v.apoyo.scale.set(1.9 * v.ancho, 1.6, 1);
-        v.apoyo.material.opacity = 0.8 * alFrente * (1 - haciaFoto);
+        v.apoyo.material.opacity = 0.8 * alFrente;
       }
     },
   };
