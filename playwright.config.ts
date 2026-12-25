@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 20_000 },
   forbidOnly: !!process.env.CI,
+  // Sin placa de video, cada cuadro del 3D ocupa todo el procesador: de a una prueba.
+  workers: process.env.CI ? 1 : undefined,
   use: {
     baseURL: `http://localhost:${PUERTO}`,
     launchOptions: {
@@ -16,7 +18,7 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: "escritorio", use: { ...devices["Desktop Chrome"] } },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 960, height: 600 } } },
     { name: "celular", use: { ...devices["Pixel 7"], deviceScaleFactor: 1 } },
   ],
   webServer: {
