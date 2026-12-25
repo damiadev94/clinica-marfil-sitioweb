@@ -427,6 +427,8 @@ select {
   display: block;
   width: 100%;
   height: 100%;
+}
+.animada:not(.lista) canvas {
   opacity: 0;
 }
 .animada.lista canvas {

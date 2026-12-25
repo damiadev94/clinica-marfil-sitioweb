@@ -38,7 +38,7 @@ export type Escena = {
 export async function montarEscena(
   seccion: HTMLElement,
   recursos: Recursos,
-  { quieta = false, senal }: { quieta?: boolean; senal: AbortSignal },
+  { quieta = false, senal, alFallar }: { quieta?: boolean; senal: AbortSignal; alFallar: (motivo: unknown) => void },
 ): Promise<Escena> {
   const buscar = <T extends HTMLElement>(selector: string) => seccion.querySelector<T>(selector)!;
   const raiz = document.documentElement;
@@ -69,6 +69,9 @@ export async function montarEscena(
     antialias: true,
     powerPreference: "high-performance",
   });
+  // Si la placa de video no acepta un material, three.js sigue sin dibujarlo: hay que avisar.
+  let materialRoto = false;
+  render.debug.onShaderError = () => (materialRoto = true);
   render.toneMapping = NeutralToneMapping;
   render.shadowMap.enabled = true;
   render.shadowMap.type = PCFShadowMap;
@@ -406,6 +409,7 @@ export async function montarEscena(
     camara.setViewOffset(ancho, alto, ancho / 2 - x, alto / 2 - yCentro, ancho, alto);
     camara.updateProjectionMatrix();
     render.render(escena, camara);
+    if (materialRoto) throw new Error("La placa de video no aceptó un material");
 
     // ---- textos
     const portadaVisible = 1 - tramo(y, 3.62, 3.95);
@@ -469,7 +473,15 @@ export async function montarEscena(
     dibujar(posicion, (ahora - inicio) / 1000, dt);
   }
 
-  if (!quieta) render.setAnimationLoop(cuadro);
+  if (!quieta) {
+    render.setAnimationLoop(() => {
+      try {
+        cuadro();
+      } catch (motivo) {
+        alFallar(motivo);
+      }
+    });
+  }
 
   return {
     posar(pantalla) {
@@ -479,6 +491,8 @@ export async function montarEscena(
     desmontar() {
       render.setAnimationLoop(null);
       observador.disconnect();
+      for (const elemento of [portada, foto, imagen]) elemento.removeAttribute("style");
+      barra.classList.remove("sin-boton");
       escena.traverse((objeto) => {
         if (!(objeto instanceof Mesh)) return;
         objeto.geometry.dispose();

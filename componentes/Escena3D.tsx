@@ -12,6 +12,16 @@ declare global {
   }
 }
 
+/** Si las descargas del 3D tardan más que esto, se muestra la versión fija. */
+const ESPERA_DESCARGA = 15_000;
+/** Cuánto se espera a que el equipo devuelva la escena que descartó. */
+const ESPERA_RESTAURAR = 4_000;
+
+const vencer = (milisegundos: number) =>
+  new Promise<never>((_, rechazar) =>
+    setTimeout(() => rechazar(new Error("El 3D tardó demasiado en bajar")), milisegundos),
+  );
+
 const EN_PRUEBA = process.env.NEXT_PUBLIC_PRUEBA === "1";
 
 export function Escena3D() {
@@ -29,18 +39,24 @@ export function Escena3D() {
 
     // Las descargas del mármol y las formas arrancan a la par que el código 3D.
     async function montar() {
-      const [recursos, { montarEscena }] = await Promise.all([
-        bajarRecursos(),
-        import("@/escena/escena"),
+      const [recursos, { montarEscena }] = await Promise.race([
+        Promise.all([bajarRecursos(), import("@/escena/escena")]),
+        vencer(ESPERA_DESCARGA),
       ]);
       if (signal.aborted) return;
-      escena = await montarEscena(seccion!, recursos, { quieta: EN_PRUEBA, senal: signal });
+      escena = await montarEscena(seccion!, recursos, {
+        quieta: EN_PRUEBA,
+        senal: signal,
+        alFallar: pasarAFija,
+      });
       if (EN_PRUEBA) window.posar = escena.posar;
     }
 
     function pasarAFija(motivo: unknown) {
       if (signal.aborted) return;
       console.warn("Se muestra la versión fija:", motivo);
+      desarmar.abort();
+      escena?.desmontar();
       raiz.classList.remove("animada", "lista");
     }
 
@@ -74,9 +90,22 @@ export function Escena3D() {
     if (location.hash === "#turno") requestAnimationFrame(irAlTurno);
 
     // Si el teléfono descarta la escena para liberar memoria, se arma de nuevo al volver.
+    // Si no la devuelve, queda la versión fija en lugar de un hueco.
+    let restaurar: ReturnType<typeof setTimeout> | undefined;
+    canvas.addEventListener(
+      "webglcontextlost",
+      () => {
+        restaurar = setTimeout(
+          () => pasarAFija("se perdió la escena y no volvió"),
+          ESPERA_RESTAURAR,
+        );
+      },
+      { signal },
+    );
     canvas.addEventListener(
       "webglcontextrestored",
       () => {
+        clearTimeout(restaurar);
         escena?.desmontar();
         montar().catch(pasarAFija);
       },
@@ -85,6 +114,7 @@ export function Escena3D() {
 
     montar().catch(pasarAFija);
     return () => {
+      clearTimeout(restaurar);
       desarmar.abort();
       escena?.desmontar();
     };
