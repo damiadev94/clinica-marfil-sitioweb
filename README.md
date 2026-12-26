@@ -38,7 +38,8 @@ El HTML llega en su **versión fija**, que se lee completa sin JavaScript. Antes
 - **El 3D es three.js directo.** Hay una sola escena atada al scroll que cambia cada cuadro; React solo la monta y la desmonta.
 - **Las formas van comprimidas** en `escena/recursos/geometria.bin`. El original está en `recursos/geometria.json`; si cambia, correr `npm run geometria`.
 - **La piedra es maciza, no una cáscara.** `escena/recursos/campo.bin` guarda, para cada punto, cuándo se parte; el material busca ahí la cara de la rotura. La textura se hornea en Blender.
-- **La piedra pesa.** En la portada la escena sigue al scroll como un cuerpo con masa (`FIRMEZA`, `APURO` y `RESORTE`) y tiembla mientras se le saca material (`TEMBLOR` y `SACUDON`, en `escena/escena.ts`), y las pasadas del pulido y los quiebres están en `escena/guion.ts`. La forma ya pulida se calcula de antemano con `herramientas/alisar.mjs` y viaja en `geometria.bin`.
+- **El scroll dispara, no arrastra.** Los movimientos grandes (`VIAJES`, en `escena/guion.ts`) se completan solos cuando el scroll llega a ellos, y se desandan al volver. Solo el pulido avanza a la par del scroll.
+- **La piedra pesa.** En la portada la escena sigue al scroll como un cuerpo con masa (`escena/ritmo.ts`) y tiembla mientras se le saca material (`TEMBLOR` y `SACUDON`, en `escena/escena.ts`), y las pasadas del pulido y los quiebres están en `escena/guion.ts`. La forma ya pulida se calcula de antemano con `herramientas/alisar.mjs` y viaja en `geometria.bin`.
 - **El video y el diente 3D se alinean por medidas fijas** (`FOTO`, en `escena/escena.ts`). El diente entra sobre `sonrisa.webp`, que es el primer cuadro del video; si cambia uno, hay que rehacer el otro y medir de nuevo.
 - **El video va mudo y en bucle, y solo corre mientras se ve la portada.** Los archivos se arman con `herramientas/compilado.sh` a partir de los originales de Pexels.
 - **El formulario no envía ni guarda nada.** Muestra una confirmación de ejemplo.

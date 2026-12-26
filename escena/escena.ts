@@ -16,6 +16,7 @@ import { abrirGeometria } from "./geometria";
 import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
+import { crearSeguidor } from "./ritmo";
 import { limitar, mezclar, moverse, paso, suave, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
@@ -43,15 +44,6 @@ const CIERRA = 0.3;
 /** En una pantalla ancha, dónde empieza el video; a la izquierda queda el texto. */
 const COLUMNA = 0.42;
 
-/**
- * Con qué firmeza la animación sigue al scroll: cuanto más bajo, más pesada se siente.
- * En la portada la piedra arrastra su peso; en el resto es más ágil, pero también arranca y frena de a poco.
- */
-const FIRMEZA = { piedra: 8, resto: 12 };
-/** Pantallas por segundo a las que se deja apurar la piedra, aunque el scroll vaya más rápido. */
-const APURO = 1;
-/** Un salto más largo que esto no se recorre: la escena aparece directamente ahí. */
-const SALTO = 2.6;
 /** El resorte que devuelve la piedra a su lugar después de cada pasada. */
 const RESORTE = { fuerza: 62, freno: 9.5 };
 /** Cuánto tiembla la piedra mientras se le saca material: corrimiento y giro. */
@@ -237,8 +229,6 @@ export async function montarEscena(
 
   const inicio = performance.now();
   let anterior = 0;
-  let posicion: number | null = null;
-  let impulso = 0;
   // Lo que cede la piedra bajo el pulido, y el ritmo al que se la está puliendo.
   const cede = { lugar: 0, velocidad: 0 };
   let pulidoAnterior: number | null = null;
@@ -250,35 +240,7 @@ export async function montarEscena(
   let quiebres: number | null = null;
   const golpe = { lugar: 0, velocidad: 0 };
 
-  /** Sigue al scroll como un cuerpo con masa: tarda en arrancar y frena sin pasarse. */
-  function seguirScroll(destino: number, dt: number) {
-    if (posicion === null || Math.abs(destino - posicion) > SALTO) {
-      posicion = destino;
-      impulso = 0;
-      return posicion;
-    }
-    const enPiedra = 1 - paso(posicion, 1.9, 2.6);
-    const firmeza = mezclar(FIRMEZA.resto, FIRMEZA.piedra, enPiedra);
-    const distancia = posicion - destino;
-    const empuje = (impulso + firmeza * distancia) * dt;
-    const queda = Math.exp(-firmeza * dt);
-    let avance = destino + (distancia + empuje) * queda - posicion;
-    impulso = (impulso - firmeza * empuje) * queda;
-    if (enPiedra > 0 && dt > 0) {
-      // Un scroll de golpe no se saltea el pulido; si queda muy atrás, se apura.
-      const tope = (APURO + Math.max(0, Math.abs(distancia) - 1.4) * 10) / enPiedra;
-      if (Math.abs(avance) > tope * dt) {
-        avance = Math.sign(avance) * tope * dt;
-        impulso = Math.sign(avance) * tope;
-      }
-    }
-    posicion += avance;
-    if (Math.abs(destino - posicion) < 0.001 && Math.abs(impulso) < 0.01) {
-      posicion = destino;
-      impulso = 0;
-    }
-    return posicion;
-  }
+  const seguirScroll = crearSeguidor();
   const tono = new Color();
 
   function dibujar(y: number, tiempo: number, dt: number) {
@@ -344,7 +306,7 @@ export async function montarEscena(
     }
     // Mientras se pule, la piedra casi no gira. Al abrirse toma envión de a poco.
     const alAbrirse =
-      mezclar(-Math.PI, 0, moverse(y, APERTURA[0] - 0.1, 2.15)) -
+      mezclar(-Math.PI, 0, moverse(y, APERTURA[0] - 0.02, 1.82)) -
       0.3 * (1 - tramo(y, INICIO, APERTURA[0]));
 
     // ---- lo que cede la piedra: la empuja la pasada y vuelve sola a su lugar
@@ -591,7 +553,7 @@ export async function montarEscena(
     marco.style.setProperty("--franja", String(paso(y, 2.66, 3.1) - bajaHoja));
     portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
     frase.classList.toggle("entra", y > FRASE[0] && y < FRASE[1]);
-    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
+    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < FRASE[1]);
     duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
     duda.classList.toggle("responde", y > DUDA.responde);
     for (const { caja, pasos } of cajas) {
