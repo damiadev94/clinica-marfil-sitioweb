@@ -13,7 +13,7 @@ import {
 import { CENTRO_FILA, crearVecinos } from "./dientes";
 import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
-import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, REMATE, VIDEO } from "./guion";
+import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
 import { limitar, mezclar, paso, suave, tramo } from "./utiles";
@@ -54,6 +54,14 @@ const APURO = 1;
 const SALTO = 2.6;
 /** El resorte que devuelve la piedra a su lugar después de cada pasada. */
 const RESORTE = { fuerza: 62, freno: 9.5 };
+/** Cuánto tiembla la piedra mientras se le saca material: corrimiento y giro. */
+const TEMBLOR = { corre: 0.045, gira: 0.026 };
+/** El sacudón de cada quiebre: cuánto ladea la piedra y cuánto golpea el piso. */
+const SACUDON = { ladea: 1.05, golpea: 2.2 };
+
+/** Sacudida irregular entre -1 y 1: varias ondas que nunca coinciden. */
+const sacudir = (tiempo: number, semilla: number) =>
+  (Math.sin(tiempo * 67 + semilla) + Math.sin(tiempo * 89 + semilla * 2.3) + Math.sin(tiempo * 43 + semilla * 4.1)) / 3;
 
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
@@ -235,6 +243,12 @@ export async function montarEscena(
   const cede = { lugar: 0, velocidad: 0 };
   let pulidoAnterior: number | null = null;
   let ritmo = 0;
+  // El temblor, los quiebres de la apertura y el golpe que cada uno da contra el piso.
+  let temblor = 0;
+  let yAnterior: number | null = null;
+  let sacado = 0;
+  let quiebres: number | null = null;
+  const golpe = { lugar: 0, velocidad: 0 };
 
   /** Sigue al scroll como un cuerpo con masa: tarda en arrancar y frena sin pasarse. */
   function seguirScroll(destino: number, dt: number) {
@@ -276,9 +290,13 @@ export async function montarEscena(
     const pasadas = PASADAS.map(([desde, hasta], i) => suave(Math.pow(tramo(y, desde, hasta), 1.7 - i * 0.3)));
     const pulido = pasadas[0] + pasadas[1] + pasadas[2];
     const remate = paso(y, ...REMATE);
-    // La piedra primero se raja, resiste y recién después se abre.
-    const apertura = Math.pow(tramo(y, ...APERTURA), 1.25);
-    const abierto = mezclar(suave(apertura), apertura, 0.35);
+    // La piedra aguanta y se quiebra de golpe. El quiebre corre solo, sin esperar al scroll.
+    const apertura = tramo(y, ...APERTURA);
+    const saltaron = QUIEBRES.filter(([cuando]) => apertura >= cuando).length;
+    const porSacar = saltaron ? QUIEBRES[saltaron - 1][1] : 0;
+    sacado = dt > 0 ? porSacar + (sacado - porSacar) * Math.exp(-dt * 7) : porSacar;
+    if (Math.abs(sacado - porSacar) < 0.004) sacado = porSacar;
+    const abierto = Math.max(sacado, paso(y, 1.72, 1.92));
     // el diente viaja a la sonrisa, la foto se abre desde la boca y se cierra sobre él
     const haciaFoto = paso(y, 1.85, 2.6);
     const abreFoto = paso(y, 2.58, 3.2);
@@ -337,6 +355,28 @@ export async function montarEscena(
     const sentido = activa === 1 ? -1 : 1;
     cede.velocidad += (sentido * ritmo * 0.9 - RESORTE.fuerza * cede.lugar - RESORTE.freno * cede.velocidad) * dt;
     cede.lugar += cede.velocidad * dt;
+
+    // ---- temblor: fricción en lo áspero, tensión antes de cada quiebre y un sacudón al quebrarse
+    const recorre = dt > 0 && yAnterior !== null ? limitar(Math.abs(y - yAnterior) / dt / 0.35) : 0;
+    yAnterior = y;
+    const aspereza = 1 - (0.7 * pulido) / PASADAS.length;
+    const desde = saltaron ? QUIEBRES[saltaron - 1][0] : 0;
+    const tension =
+      apertura > 0 && saltaron < QUIEBRES.length ? tramo(apertura, desde, QUIEBRES[saltaron][0]) * recorre : 0;
+    const friccion = limitar(Math.abs(ritmo) / 0.6) * aspereza;
+    // La mano no aprieta parejo: por momentos muerde más.
+    const muerde = 0.65 + 0.35 * Math.sin(pulido * 19 + Math.sin(pulido * 7) * 2);
+    const debeTemblar = Math.max(friccion * muerde, tension * 0.6);
+    temblor += (debeTemblar - temblor) * (1 - Math.exp(-dt * (debeTemblar > temblor ? 22 : 4.5)));
+    if (dt > 0 && quiebres !== null && quiebres !== saltaron && y < 2) {
+      cede.velocidad += SACUDON.ladea * (saltaron % 2 ? 1 : -1);
+      golpe.velocidad -= SACUDON.golpea;
+      temblor = 1;
+    }
+    quiebres = saltaron;
+    golpe.velocidad += (-520 * golpe.lugar - 17 * golpe.velocidad) * Math.min(dt, 0.02);
+    golpe.lugar += golpe.velocidad * Math.min(dt, 0.02);
+    const tiembla = temblor * (1 - paso(y, 1.7, 1.95));
     const porMano =
       (giroManual * (1 - cerca) + cursorSuave.x * 0.62 * calma) *
       (1 - (conVecinos ? enFila * (1 - dejaFila) * 0.75 : 0)) *
@@ -346,9 +386,9 @@ export async function montarEscena(
     // Da una vuelta hacia adelante y queda con la encía arriba, como en la boca.
     const vuelta = Math.PI * (paso(y, 1.85, 2.42) + paso(y, 4.43, 5.05));
     pieza.rotation.set(
-      cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta,
+      cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta + sacudir(tiempo, 1) * tiembla * TEMBLOR.gira,
       alAbrirse + giro + porMano + vaiven + alEntrar + cede.lugar * 2.2,
-      Math.sin(tiempo * 0.43) * 0.012 - cede.lugar,
+      Math.sin(tiempo * 0.43) * 0.012 - cede.lugar + sacudir(tiempo, 5) * tiembla * TEMBLOR.gira,
     );
 
     // ---- materiales: mármol que se abre, color de lo que se toca y lámina
@@ -410,10 +450,11 @@ export async function montarEscena(
     pieza.visible = !tapados;
 
     // ---- altura, apoyos y vecinos
-    const salto = Math.sin(Math.PI * paso(y, 0.95, 1.85)) * 0.34;
+    const salto = Math.sin(Math.PI * paso(y, 1.42, 1.88)) * 0.2;
     // Se inclina sobre su borde de abajo, así no se hunde en el piso.
-    pieza.position.x = cede.lugar * 1.2;
-    pieza.position.y = 1.22 + Math.abs(cede.lugar) * 0.7 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
+    pieza.position.x = cede.lugar * 1.2 + sacudir(tiempo, 9) * tiembla * TEMBLOR.corre;
+    pieza.position.y = 1.22 + Math.abs(cede.lugar) * 0.7 +
+      Math.abs(sacudir(tiempo, 13)) * tiembla * TEMBLOR.corre * 0.6 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
     // En el aire la sombra se agranda y se aclara; al apoyarse se junta y oscurece.
     const tamanoApoyo = mezclar(3.1, 2.1, abierto) * (1 + salto * 0.7);
     apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
@@ -448,6 +489,8 @@ export async function montarEscena(
       .multiplyScalar(DISTANCIA_CAMARA);
     camara.position.y += 1.15;
     camara.lookAt(0, 1.2 + salto * 0.5, 0);
+    // El golpe se siente en toda la escena: el piso también se sacude.
+    camara.position.y -= golpe.lugar;
     // La derecha de la pantalla, vista desde la pieza: por ahí avanzan las pasadas.
     const angulo = azimut - pieza.rotation.y;
     uniformes.lado.value.set(Math.cos(angulo), 0, -Math.sin(angulo));

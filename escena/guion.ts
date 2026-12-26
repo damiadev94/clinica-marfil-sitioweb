@@ -16,6 +16,16 @@ export const PASADAS: Tramo[] = [
 /** El brillo que cruza la piedra ya lisa. Termina antes de la apertura: esa es la pausa. */
 export const REMATE: Tramo = [0.42, 0.7];
 export const APERTURA: Tramo = [0.74, 1.8];
+/**
+ * La piedra no se abre pareja: aguanta y se quiebra. Cada quiebre dice en qué parte de la
+ * apertura salta y cuánto mármol queda sacado después.
+ */
+export const QUIEBRES: [cuando: number, sacado: number][] = [
+  [0.04, 0.16],
+  [0.28, 0.4],
+  [0.54, 0.68],
+  [0.8, 1],
+];
 /** La frase entra con la piedra ya abriéndose. */
 export const FRASE: Tramo = [1.0, 1.8];
 
