@@ -290,7 +290,10 @@ html.animada .solo-fija {
   width: 100%;
   height: 70svh;
   object-fit: cover;
-  object-position: 46% 50%;
+  object-position: 50% 56%;
+}
+.foto video {
+  display: none;
 }
 .natural h2 {
   font-size: clamp(44px, 9.1vw, 160px);
@@ -450,6 +453,9 @@ select {
   user-select: none;
   pointer-events: none;
 }
+.animada .portada h1 {
+  max-width: 5.2em;
+}
 .animada .portada.entra {
   pointer-events: auto;
 }
@@ -531,22 +537,35 @@ select {
   }
 }
 
+/* Su lugar, su tamaño y su acercamiento los pone la escena. */
 .animada .foto {
   position: absolute;
-  inset: 0;
   z-index: 1;
   visibility: hidden;
   background: none;
-  mix-blend-mode: multiply;
   pointer-events: none;
 }
-.animada .foto img {
+.animada .cuadro {
   position: absolute;
-  max-width: none;
-  height: auto;
-  /* El centro de la sonrisa: la foto crece desde ahí. */
-  transform-origin: 44.83% 72.12%;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 80%, transparent);
+  top: 0;
+  left: 0;
+  /* El centro del diente que seguimos: la foto crece desde ahí. */
+  transform-origin: 48.38% 57.59%;
+}
+.animada .foto :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.animada .foto video {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.animada .foto.anda video {
+  opacity: 1;
 }
 
 /* ---------- versión fija: una escena debajo de la otra ---------- */
@@ -730,6 +749,27 @@ html:not(.animada) .tratamientos b {
     top: auto;
     right: var(--margen);
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  /* Una franja detrás de la barra, para que el nombre no quede sobre la frente. */
+  .animada .marco::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: 68px;
+    background: #fff;
+    transform: translateY(calc((var(--franja, 0) - 1) * 100%));
+    pointer-events: none;
+  }
+  /* El texto va en una hoja que sube y tapa el final de la foto: así el cuerpo no queda cortado. */
+  .animada .portada::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -26px calc(var(--margen) * -1) -100px;
+    border-radius: 28px 28px 0 0;
+    background: #fff;
+    transform: translateY(calc(var(--hoja, 1) * 100%));
   }
   .animada .caja {
     top: auto;

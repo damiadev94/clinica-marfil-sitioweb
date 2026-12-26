@@ -4,8 +4,11 @@
  */
 export const LARGO = 20;
 
-/** Cuándo está el título de la portada, junto a la persona que sonríe. */
+/** Cuándo está el título de la portada, junto al video. */
 export const PORTADA = { entra: 2.95, sale: 4.0 };
+
+/** Cuándo corre el video. Afuera de ese tramo se ve quieto su primer cuadro, con el diente en su lugar. */
+export const VIDEO = { arranca: 2.85, para: 4.0 };
 
 /** Adónde llevan los botones de «Pedir turno». */
 export const TURNO = 18.7;

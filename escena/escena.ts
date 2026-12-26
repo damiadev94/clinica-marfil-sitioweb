@@ -13,21 +13,35 @@ import {
 import { CENTRO_FILA, crearVecinos } from "./dientes";
 import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
-import { DUDA, LARGO, PASOS, PORTADA } from "./guion";
+import { DUDA, LARGO, PASOS, PORTADA, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
 import { mezclar, paso, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
+/** Lo que ocupa la barra de arriba en celular: la foto empieza debajo. */
+const ALTO_BARRA = 68;
 const DISTANCIA_CAMARA = 11;
 /** Alto del diente en la escena; con esto se pasa de píxeles a zoom. */
 const ALTO_DIENTE = 2.55;
 
 /**
- * Medidas sobre la foto, en píxeles de su versión de 1080 × 810: el centro de los
- * dientes de arriba y el diente que seguimos. Si cambia la foto, hay que medirlas de nuevo.
+ * Medidas de `sonrisa.webp`, el primer cuadro del video, en sus píxeles: el centro de la
+ * boca y el diente que seguimos. Si cambia el video, hay que medirlas de nuevo.
  */
-const FOTO = { alto: 810, proporcion: 4 / 3, bocaX: 484.2, bocaY: 584.2, dienteX: 472, dienteY: 585.8, altoDiente: 37.3 };
+const FOTO = { ancho: 2592, alto: 2160, bocaX: 1376, bocaY: 1210, dienteX: 1254, dienteY: 1244, altoDiente: 296 };
+/** Cuánto se inclina ese diente en la foto, en radianes. */
+const INCLINACION = -0.01;
+
+/**
+ * Cuánto más cerca está la foto al abrirse, y cuánto se acerca al cerrarse. Son valores
+ * chicos a propósito: más zoom estira la imagen por encima de su tamaño real.
+ */
+const ABRE = 1.25;
+const CIERRA = 0.3;
+
+/** En una pantalla ancha, dónde empieza el video; a la izquierda queda el texto. */
+const COLUMNA = 0.42;
 
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
@@ -53,7 +67,8 @@ export async function montarEscena(
   const consulta = buscar(".consulta");
   const turno = buscar(".turno");
   const foto = buscar(".foto");
-  const imagen = buscar<HTMLImageElement>(".foto img");
+  const cuadroFoto = buscar(".cuadro");
+  const video = buscar<HTMLVideoElement>(".cuadro video");
   const cajas = Object.entries(PASOS).map(([nombre, tramos]) => {
     const caja = buscar(`.${nombre}`);
     const pasos = [...caja.querySelectorAll<HTMLElement>(".paso")];
@@ -80,7 +95,8 @@ export async function montarEscena(
   render.shadowMap.type = PCFShadowMap;
 
   const escena = new Scene();
-  escena.background = new Color("#dfeaf5");
+  const vacio = new Color();
+  escena.background = vacio;
   const reflejos = crearReflejos(render);
   escena.environment = reflejos.texture;
   const camara = new PerspectiveCamera(24, 1, 0.5, 80);
@@ -182,6 +198,23 @@ export async function montarEscena(
     lentos = contados = 0;
   }
 
+  // ---- video: arranca en el mismo cuadro que la foto, y la foto vuelve antes de cerrarse.
+  // Si el navegador no lo deja andar (por ejemplo, con batería baja), queda la foto.
+  video.src = vertical.matches ? "/video/portada-celular.mp4" : "/video/portada.mp4";
+  let andando = false;
+  video.addEventListener("playing", () => foto.classList.toggle("anda", andando), escuchar);
+  function correrVideo(debe: boolean) {
+    if (debe === andando) return;
+    andando = debe;
+    if (debe) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    } else {
+      foto.classList.remove("anda");
+      video.pause();
+    }
+  }
+
   const inicio = performance.now();
   let anterior = 0;
   let posicion: number | null = null;
@@ -277,19 +310,31 @@ export async function montarEscena(
 
     // ---- la foto se ubica por la sonrisa
     const pisoFoto = esVertical ? medidas.portada - 10 : alto;
-    const altoFoto = esVertical
-      ? Math.min(pisoFoto - 84, ancho * 1.08)
-      : Math.min(alto * 0.97, ancho * 0.62);
-    const k = altoFoto / FOTO.alto;
-    const fotoX = (esVertical ? ancho * 0.5 : ancho * 0.73) - 465 * k;
-    const fotoY = pisoFoto - altoFoto;
-    const boca = { x: fotoX + FOTO.bocaX * k, y: fotoY + FOTO.bocaY * k };
-    const elegido = { x: fotoX + FOTO.dienteX * k, y: fotoY + FOTO.dienteY * k };
-    const zoomFoto = mezclar(3.4, 1, abreFoto) + cierraFoto * 3;
-    const lejos = Math.hypot(Math.max(boca.x, ancho - boca.x), Math.max(boca.y, alto - boca.y)) * 1.7;
+    const techoFoto = esVertical ? ALTO_BARRA : 0;
+    const altoFoto = pisoFoto - techoFoto;
+    const izquierdaFoto = esVertical ? 0 : Math.round(ancho * COLUMNA);
+    const anchoFoto = ancho - izquierdaFoto;
+    // La foto cubre su lugar, con la boca lo más al centro que se pueda.
+    const px = Math.max(anchoFoto / FOTO.ancho, altoFoto / FOTO.alto);
+    const correr = (lugar: number, tamano: number, centro: number) =>
+      Math.min(0, Math.max(lugar - tamano * px, lugar / 2 - centro * px));
+    const fotoX = correr(anchoFoto, FOTO.ancho, FOTO.bocaX);
+    const fotoY = correr(altoFoto, FOTO.alto, FOTO.bocaY);
+    // Crece y se achica desde el diente, así el 3D y el de la foto no se separan.
+    const elegido = {
+      x: izquierdaFoto + fotoX + FOTO.dienteX * px,
+      y: techoFoto + fotoY + FOTO.dienteY * px,
+    };
+    const zoomFoto = mezclar(ABRE, 1, abreFoto) + cierraFoto * CIERRA;
+    const altoElegido = FOTO.altoDiente * px * zoomFoto;
+    const lejos =
+      Math.hypot(
+        Math.max(elegido.x - izquierdaFoto, ancho - elegido.x),
+        Math.max(elegido.y - techoFoto, pisoFoto - elegido.y),
+      ) * 1.7;
     const radio = seCierra
-      ? lejos * Math.pow((15 * k * zoomFoto) / lejos, cierraFoto)
-      : paso(y, 2.5, 2.64) * 62 * k * 3.4 * 1.45 + Math.pow(tramo(y, 2.62, 3.05), 1.6) * lejos;
+      ? lejos * Math.pow((altoElegido * 0.54) / lejos, cierraFoto)
+      : paso(y, 2.5, 2.64) * altoElegido * 0.9 + Math.pow(tramo(y, 2.62, 3.05), 1.6) * lejos;
 
     // El diente en 3D nunca convive con la cara: se va cuando solo se ve la boca
     // y vuelve cuando solo se ve un diente.
@@ -311,6 +356,7 @@ export async function montarEscena(
       fondo.material.needsUpdate = true;
     }
     fondo.material.opacity = 1 - enFoto;
+    vacio.set("#e9ebef").lerp(tono.set("#fff"), enFoto);
     fondo.material.color
       .set("#e9ebef")
       .lerp(tono.set("#efebe2"), paso(y, 6.1, 7.4))
@@ -331,7 +377,7 @@ export async function montarEscena(
       .multiplyScalar(DISTANCIA_CAMARA);
     camara.position.y += 1.15;
     camara.lookAt(0, 1.2 + salto * 0.5, 0);
-    camara.rotateZ(-0.123 * enFoto);
+    camara.rotateZ(INCLINACION * enFoto);
     camara.aspect = ancho / alto;
 
     // ---- las tres luces se juntan en blanco cuando el diente queda a la vista
@@ -398,10 +444,9 @@ export async function montarEscena(
     }
     // Sobre la foto, el diente ocupa el lugar y el tamaño del que está en la sonrisa.
     if (enFoto > 0) {
-      const s = seCierra ? 4 : zoomFoto;
-      x = mezclar(x, boca.x + (elegido.x - boca.x) * s, enFoto);
-      yCentro = mezclar(yCentro, boca.y + (elegido.y - boca.y) * s, enFoto);
-      altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(FOTO.altoDiente * k * s), enFoto));
+      x = mezclar(x, elegido.x, enFoto);
+      yCentro = mezclar(yCentro, elegido.y, enFoto);
+      altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(altoElegido), enFoto));
     }
     // De cerca, el esmalte llena la pantalla.
     const lleno = Math.max(ancho / 0.27, alto / 0.42);
@@ -419,10 +464,15 @@ export async function montarEscena(
     if (materialRoto) throw new Error("La placa de video no aceptó un material");
 
     // ---- textos
-    const portadaVisible = 1 - tramo(y, PORTADA.sale - 0.25, PORTADA.sale);
-    portada.style.opacity = String(portadaVisible);
+    // En vertical la hoja baja entera, cuando el final de la foto ya no se ve.
+    const bajaHoja = esVertical ? paso(y, PORTADA.sale - 0.05, PORTADA.sale + 0.4) : 0;
+    const portadaVisible = 1 - (esVertical ? bajaHoja : tramo(y, PORTADA.sale - 0.25, PORTADA.sale));
+    portada.style.opacity = String(esVertical ? 1 : portadaVisible);
     portada.style.visibility = portadaVisible ? "visible" : "hidden";
+    portada.style.transform = bajaHoja ? `translateY(${bajaHoja * (alto - medidas.portada + 30)}px)` : "";
     portada.classList.toggle("entra", y > PORTADA.entra);
+    marco.style.setProperty("--franja", String(paso(y, 2.66, 3.1) - bajaHoja));
+    portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
     frase.classList.toggle("entra", y > 0.55 && y < 1.8);
     ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
     duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
@@ -442,20 +492,21 @@ export async function montarEscena(
     const fotoVisible = y > 2.5 && y < 4.6 ? 1 - tramo(y, 4.43, 4.53) : 0;
     foto.style.visibility = fotoVisible > 0 ? "visible" : "hidden";
     if (fotoVisible > 0) {
-      const soloBoca = y < 2.75 || cierraFoto > 0.7;
-      const cx = boca.x + (elegido.x - boca.x) * zoomFoto * cierraFoto;
-      const cy = boca.y + (elegido.y - boca.y) * zoomFoto * cierraFoto;
+      const cx = elegido.x - izquierdaFoto;
+      const cy = elegido.y - techoFoto;
       const mascara = `radial-gradient(circle at ${cx}px ${cy}px,#000 ${radio * 0.62}px,transparent ${radio}px)`;
       foto.style.opacity = String(fotoVisible);
-      foto.style.mixBlendMode = soloBoca ? "normal" : "multiply";
-      foto.style.filter = soloBoca ? "brightness(.955)" : "none";
       foto.style.maskImage = mascara;
       foto.style.setProperty("-webkit-mask-image", mascara);
-      imagen.style.width = `${altoFoto * FOTO.proporcion}px`;
-      imagen.style.left = `${fotoX}px`;
-      imagen.style.top = `${fotoY}px`;
-      imagen.style.transform = `scale(${zoomFoto})`;
+      foto.style.left = `${izquierdaFoto}px`;
+      foto.style.top = `${techoFoto}px`;
+      foto.style.width = `${anchoFoto}px`;
+      foto.style.height = `${altoFoto}px`;
+      cuadroFoto.style.width = `${FOTO.ancho * px}px`;
+      cuadroFoto.style.height = `${FOTO.alto * px}px`;
+      cuadroFoto.style.transform = `translate(${fotoX}px, ${fotoY}px) scale(${zoomFoto})`;
     }
+    correrVideo(y > VIDEO.arranca && y < VIDEO.para);
     raiz.classList.add("lista");
   }
 
@@ -498,7 +549,10 @@ export async function montarEscena(
     desmontar() {
       render.setAnimationLoop(null);
       observador.disconnect();
-      for (const elemento of [portada, foto, imagen]) elemento.removeAttribute("style");
+      correrVideo(false);
+      video.removeAttribute("src");
+      video.load();
+      for (const elemento of [marco, portada, foto, cuadroFoto]) elemento.removeAttribute("style");
       barra.classList.remove("sin-boton");
       escena.traverse((objeto) => {
         if (!(objeto instanceof Mesh)) return;
