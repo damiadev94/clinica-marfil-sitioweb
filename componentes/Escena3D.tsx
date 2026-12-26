@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { INICIO, LARGO, PORTADA, TURNO } from "@/escena/guion";
+import { alScroll, LARGO, PORTADA, TURNO } from "@/escena/guion";
 import { bajarRecursos } from "@/escena/recursos";
 import type { Escena } from "@/escena/escena";
 
@@ -63,7 +63,7 @@ export function Escena3D() {
     // ---- «Pedir turno» y el teclado llevan al lugar del recorrido donde está cada cosa
     const pantalla = () => seccion.offsetHeight / LARGO;
     const irA = (lugar: number) =>
-      scrollTo({ top: seccion.offsetTop + (lugar - INICIO) * pantalla(), behavior: "instant" });
+      scrollTo({ top: seccion.offsetTop + alScroll(lugar) * pantalla(), behavior: "instant" });
     const irAlTurno = () => irA(TURNO);
 
     document.addEventListener(

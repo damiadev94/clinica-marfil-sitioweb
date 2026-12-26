@@ -13,7 +13,7 @@ import {
 import { CENTRO_FILA, crearVecinos } from "./dientes";
 import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
-import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
+import { APERTURA, DERIVA, DUDA, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
 import { crearSeguidor } from "./ritmo";
@@ -39,10 +39,20 @@ const INCLINACION = -0.01;
  * chicos a propósito: más zoom estira la imagen por encima de su tamaño real.
  */
 const ABRE = 1.25;
-const CIERRA = 0.3;
+const CIERRA = 0.25;
+/** El acercamiento lento mientras corre el video. */
+const ACERCA = 0.05;
 
 /** En una pantalla ancha, dónde empieza el video; a la izquierda queda el texto. */
 const COLUMNA = 0.42;
+
+const derivar = (y: number) => {
+  const i = DERIVA.findIndex(([momento]) => y < momento);
+  if (i <= 0) return 0;
+  const [[desde, a], [hasta, b]] = [DERIVA[i - 1], DERIVA[i]];
+  // Casi pareja, con las puntas apenas redondeadas.
+  return mezclar(a, b, mezclar(tramo(y, desde, hasta), paso(y, desde, hasta), 0.35));
+};
 
 /** El resorte que devuelve la piedra a su lugar después de cada pasada. */
 const RESORTE = { fuerza: 62, freno: 9.5 };
@@ -273,7 +283,7 @@ export async function montarEscena(
     const z = Math.max(0, y - 7.6);
     const blanqueamiento = paso(z, 0, 0.55);
     const resina = moverse(z, 0.8, 1.25);
-    const porcelana = moverse(z, 1.85, 2.3);
+    const porcelana = moverse(z, 1.85, 2.5);
     // fila de dientes
     const saleLamina = paso(y, 10.35, 10.75);
     const enFila = moverse(y, 10.45, 11.35);
@@ -282,8 +292,8 @@ export async function montarEscena(
     const enConsulta = y > 13.6;
     const dejaFila = moverse(y, 14.0, 14.75);
     const miramos = moverse(y, 14.1, 15.3);
-    const probamos = moverse(y, 15.4, 15.75);
-    const decidis = moverse(y, 16.4, 16.8);
+    const probamos = moverse(y, 15.4, 15.95);
+    const decidis = moverse(y, 16.4, 16.88);
     const enTurno = moverse(y, 18.0, 18.5);
 
     // ---- cursor y arrastre
@@ -395,7 +405,7 @@ export async function montarEscena(
       x: izquierdaFoto + fotoX + FOTO.dienteX * px,
       y: techoFoto + fotoY + FOTO.dienteY * px,
     };
-    const zoomFoto = mezclar(ABRE, 1, abreFoto) + cierraFoto * CIERRA;
+    const zoomFoto = mezclar(ABRE, 1, abreFoto) + tramo(y, 3.1, 4.3) * ACERCA + cierraFoto * CIERRA;
     const altoElegido = FOTO.altoDiente * px * zoomFoto;
     const lejos =
       Math.hypot(
@@ -441,7 +451,9 @@ export async function montarEscena(
     // ---- cámara
     const elevacion =
       mezclar(mezclar(0.05, 0.23, paso(y, 0, 2)), 0.02, enFoto) - cursorSuave.y * 0.05 * calma;
-    const azimut = cursorSuave.x * 0.12 * calma;
+    // Una deriva leve que nunca para: hasta en las pausas, el scroll mueve la mirada.
+    const deriva = derivar(y) * (1 - (conVecinos ? enFila * (1 - dejaFila) * 0.45 : 0));
+    const azimut = cursorSuave.x * 0.12 * calma + deriva * 0.24;
     camara.position
       .set(
         Math.sin(azimut) * Math.cos(elevacion),
@@ -471,7 +483,7 @@ export async function montarEscena(
     escena.environmentRotation.y =
       cursorSuave.x * -0.5 * (1 - cerca) +
       (Math.min(y, 2.6) - 2.6) * 0.75 +
-      cerca * (0.95 - (y - 5.5) * 0.42);
+      cerca * (0.95 - (y - 5.5) * 0.8);
     render.toneMappingExposure = mezclar(mezclar(1.12, 1.2, juntas), 0.93, cerca);
 
     // ---- encuadre: alto de la pieza y centro, en píxeles, según el lugar que deja el texto
@@ -529,7 +541,7 @@ export async function montarEscena(
     }
     // De cerca, el esmalte llena la pantalla.
     const lleno = Math.max(ancho / 0.27, alto / 0.42);
-    const altoFinal = altoPieza * Math.pow(lleno / altoPieza, cerca);
+    const altoFinal = altoPieza * Math.pow(lleno / altoPieza, cerca) * (1 + deriva * 0.06);
     const alCentro = Math.sqrt(tramo(altoFinal, altoPieza, lleno));
     x = mezclar(x, ancho / 2, alCentro);
     yCentro = mezclar(yCentro, alto / 2, alCentro);
@@ -602,7 +614,7 @@ export async function montarEscena(
       return;
     }
     if (hayQueMedir) medir();
-    const destino = Math.max(INICIO, Math.min(FIN, INICIO - top / medidas.unidad));
+    const destino = Math.max(0, Math.min(LARGO, -top / medidas.unidad));
     dibujar(seguirScroll(destino, dt), (ahora - inicio) / 1000, dt);
   }
 

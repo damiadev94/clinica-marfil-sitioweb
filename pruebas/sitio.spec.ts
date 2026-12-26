@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { INICIO, LARGO } from "../escena/guion";
+import { alScroll, LARGO } from "../escena/guion";
 
 const TITULO = "Mejorá tu sonrisa sin sorpresas";
 const boton = "Pedir turno de evaluación";
@@ -52,7 +52,7 @@ test.describe("con animación", () => {
     const bajar = (pantallas: number) =>
       page.evaluate(
         (parte) => scrollTo(0, parte * document.querySelector("section")!.offsetHeight),
-        (pantallas - INICIO) / LARGO,
+        alScroll(pantallas) / LARGO,
       );
     await bajar(3.2);
     await expect(page.locator(".portada")).toHaveClass(/entra/);

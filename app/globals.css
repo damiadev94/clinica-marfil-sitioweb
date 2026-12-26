@@ -407,7 +407,7 @@ select {
 
 .animada .historia {
   /* 20 pantallas: el mismo número que LARGO en escena/guion.ts. */
-  height: 2060vh;
+  height: calc(var(--largo) * 100vh);
 }
 .animada .marco {
   position: sticky;

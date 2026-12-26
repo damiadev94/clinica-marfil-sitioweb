@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { consulta, duda, natural, portada, tratamientos, turno } from "@/contenido/textos";
+import { LARGO } from "@/escena/guion";
 import { Escena3D } from "./Escena3D";
 import { FormularioTurno } from "./FormularioTurno";
 
@@ -9,7 +11,7 @@ import { FormularioTurno } from "./FormularioTurno";
  */
 export function Historia() {
   return (
-    <section id="inicio" className="historia">
+    <section id="inicio" className="historia" style={{ "--largo": LARGO } as CSSProperties}>
       <div className="marco">
         <Image
           className="fija-portada"

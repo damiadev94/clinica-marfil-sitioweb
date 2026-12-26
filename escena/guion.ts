@@ -1,11 +1,61 @@
 /**
- * Cuándo aparece cada texto. La unidad es una pantalla de scroll. El recorrido va de
- * `INICIO` a `FIN`; el pulido empieza antes del cero para no correr todo lo demás.
- * Si cambia el total, cambia también el alto de `.animada .historia` en globals.css.
+ * Cuándo pasa cada cosa. Los momentos de la escena van de `INICIO` a `FIN`; el pulido
+ * empieza antes del cero para no correr todo lo demás.
  */
 export const INICIO = -0.6;
 export const FIN = 20;
-export const LARGO = FIN - INICIO;
+
+/**
+ * Cuántas pantallas de scroll se lleva cada parte: [hasta qué momento, pantallas].
+ * Lo que mueve mucho se estira y lo que está casi quieto se acorta, para que cada giro de
+ * la rueda cambie algo parecido.
+ */
+const RECORRIDO: [hasta: number, pantallas: number][] = [
+  [0.72, 1.35], // el pulido
+  [1.4, 1], // la piedra se quiebra
+  [1.82, 0.4],
+  [2.6, 0.9], // el diente viaja a la sonrisa
+  [3.15, 0.8],
+  [3.8, 0.55], // el video
+  [4.5, 0.8],
+  [5.4, 1.1], // hacia el esmalte
+  [6.8, 0.9], // la duda
+  [7.7, 1.1],
+  [8.4, 0.4], // blanqueamiento
+  [9, 0.8], // resina
+  [9.45, 0.3],
+  [10.2, 0.95], // porcelana
+  [10.35, 0.1],
+  [11.5, 1.3], // se arma la fila
+  [13.45, 0.8],
+  [13.9, 0.3],
+  [15.15, 1.4], // Miramos
+  [15.4, 0.15],
+  [16, 1], // Probamos
+  [16.4, 0.25],
+  [16.9, 0.8], // Decidís
+  [17.95, 0.75], // quién atiende
+  [18.5, 0.6], // turno
+  [20, 1.3], // la última pantalla es la página que sigue de largo
+];
+
+/** Alto total del recorrido, en pantallas. */
+export const LARGO = RECORRIDO.reduce((suma, [, pantallas]) => suma + pantallas, 0);
+
+const recorrer = (valor: number, deScroll: boolean) => {
+  let momento = INICIO;
+  let scroll = 0;
+  for (const [hasta, pantallas] of RECORRIDO) {
+    const parte = deScroll ? (valor - scroll) / pantallas : (valor - momento) / (hasta - momento);
+    if (parte <= 1) return deScroll ? momento + parte * (hasta - momento) : scroll + parte * pantallas;
+    momento = hasta;
+    scroll += pantallas;
+  }
+  return deScroll ? FIN : LARGO;
+};
+/** De pantallas de scroll a momento de la escena, y al revés. */
+export const alLugar = (scroll: number) => recorrer(Math.max(0, scroll), true);
+export const alScroll = (momento: number) => recorrer(Math.max(INICIO, momento), false);
 
 /** El pulido, en tres pasadas. Cada una pide menos scroll que la anterior: la piedra se va soltando. */
 export const PASADAS: Tramo[] = [
@@ -30,21 +80,37 @@ export const QUIEBRES: [cuando: number, sacado: number][] = [
 export const FRASE: Tramo = [1.0, 1.95];
 
 /**
- * Los movimientos grandes: el scroll los dispara y se completan solos (escena/ritmo.ts).
- * Van del momento en que todo está quieto al siguiente. El ritmo son pantallas por segundo.
+ * Una deriva leve y pareja de la mirada, para que tampoco las pausas queden muertas:
+ * [momento, hacia qué lado]. Cambia de sentido en medio de un movimiento, donde no se nota.
  */
-export const VIAJES: [desde: number, hasta: number, ritmo: number][] = [
-  [0.72, 1.82, 0.5], // la piedra se quiebra y aparece el diente
-  [1.85, 3.2, 0.6], // el diente viaja a la sonrisa y se abre el video
-  [3.75, 5.65, 0.8], // el video se cierra sobre el diente y nos acercamos al esmalte
-  [6.75, 8.15, 0.65], // se aleja: blanqueamiento
-  [8.4, 9.1, 0.35], // resina
-  [9.45, 10.3, 0.35], // porcelana
-  [10.35, 11.75, 0.7], // se arma la fila
-  [13.4, 15.3, 0.8], // se guarda la fila y el diente da la vuelta: Miramos
-  [15.4, 16.15, 0.35], // Probamos
-  [16.35, 16.95, 0.35], // Decidís
-  [17.95, 18.6, 0.4], // turno
+export const DERIVA: [momento: number, lado: number][] = [
+  [4.6, 0],
+  [5.2, 1],
+  [7.1, -1],
+  [8.65, 1],
+  [10.9, -1],
+  [14.4, 1],
+  [16.65, -1],
+  [18.2, 1],
+  [20, -1],
+];
+
+/**
+ * Los movimientos que no pueden quedar por la mitad: si el scroll para ahí, se terminan
+ * solos (escena/ritmo.ts).
+ */
+export const MOVIMIENTOS: Tramo[] = [
+  [0.72, 1.82], // la piedra se quiebra y aparece el diente
+  [1.85, 3.15], // el diente viaja a la sonrisa y se abre el video
+  [3.75, 5.6], // el video se cierra sobre el diente y nos acercamos al esmalte
+  [6.8, 8.1], // se aleja: blanqueamiento
+  [8.4, 9.0], // resina
+  [9.45, 10.2], // porcelana
+  [10.35, 11.65], // se arma la fila
+  [13.4, 15.3], // se guarda la fila y el diente da la vuelta: Miramos
+  [15.4, 16.15], // Probamos
+  [16.4, 16.9], // Decidís
+  [18.0, 18.5], // turno
 ];
 
 /** Cuándo está el título de la portada, junto al video. */
