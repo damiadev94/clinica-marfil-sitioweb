@@ -1,10 +1,11 @@
-// Comprime recursos/geometria.json (1,4 MB) en escena/recursos/geometria.bin (0,4 MB).
-// Correr con `npm run geometria` solo si cambian las formas.
+// Comprime recursos/geometria.json (1,4 MB) en escena/recursos/geometria.bin (0,5 MB).
+// La piedra lleva además su forma ya pulida (alisar.mjs). Correr con `npm run geometria` solo si cambian las formas.
 //
 // El archivo empieza con el largo del índice (uint32), sigue el índice en JSON
 // y después los bloques comprimidos con meshopt, que se abren en el navegador.
 import { readFileSync, writeFileSync } from "node:fs";
 import { MeshoptEncoder } from "meshoptimizer";
+import { alisar } from "./alisar.mjs";
 
 await MeshoptEncoder.ready;
 
@@ -21,6 +22,14 @@ const guardar = (datos) => {
   desde += datos.length;
   return bloque;
 };
+
+const ESCALA = 1.5 / 32767;
+const guardarPosicion = (posiciones, vertices) =>
+  guardar(MeshoptEncoder.encodeVertexBuffer(new Uint8Array(posiciones.buffer), vertices, 8));
+const guardarNormal = (normales, vertices, bits) =>
+  guardar(
+    MeshoptEncoder.encodeVertexBuffer(MeshoptEncoder.encodeFilterOct(normales, vertices, 8, bits), vertices, 8),
+  );
 
 for (const [nombre, malla] of Object.entries(origen)) {
   const posicion = new Int16Array(bytes(malla.p).buffer);
@@ -44,14 +53,27 @@ for (const [nombre, malla] of Object.entries(origen)) {
     }
   });
 
-  const octaedro = MeshoptEncoder.encodeFilterOct(normales, vertices, 8, BITS_NORMAL[nombre]);
   indice[nombre] = {
     vertices,
     indices: caras.length,
-    posicion: guardar(MeshoptEncoder.encodeVertexBuffer(new Uint8Array(posiciones.buffer), vertices, 8)),
-    normal: guardar(MeshoptEncoder.encodeVertexBuffer(octaedro, vertices, 8)),
+    posicion: guardarPosicion(posiciones, vertices),
+    normal: guardarNormal(normales, vertices, BITS_NORMAL[nombre]),
     caras: guardar(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(caras.buffer), caras.length, 4)),
   };
+
+  if (nombre === "piedra") {
+    const suelta = Float32Array.from({ length: vertices * 3 }, (_, i) => posiciones[((i / 3) | 0) * 4 + (i % 3)] * ESCALA);
+    const pulida = alisar(suelta, caras);
+    const lisa = new Int16Array(vertices * 4);
+    const normalLisa = new Float32Array(vertices * 4);
+    for (let i = 0; i < vertices * 3; i++) {
+      const lugar = ((i / 3) | 0) * 4 + (i % 3);
+      lisa[lugar] = Math.round(pulida.lisa[i] / ESCALA / 16) * 16; // más grueso, para que pese menos
+      normalLisa[lugar] = pulida.normales[i];
+    }
+    indice[nombre].lisa = guardarPosicion(lisa, vertices);
+    indice[nombre].normalLisa = guardarNormal(normalLisa, vertices, 12);
+  }
 }
 
 const cabecera = Buffer.from(JSON.stringify(indice));

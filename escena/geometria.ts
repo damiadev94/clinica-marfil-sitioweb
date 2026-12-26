@@ -8,6 +8,9 @@ type Malla = {
   posicion: Bloque;
   normal: Bloque;
   caras: Bloque;
+  /** Solo en la piedra: su forma después de pulirla. */
+  lisa?: Bloque;
+  normalLisa?: Bloque;
 };
 export type Nombre = "piedra" | "diente" | "vecino";
 
@@ -24,27 +27,32 @@ export async function abrirGeometria(archivo: ArrayBuffer) {
   );
   const bloque = ([desde, tamano]: Bloque) => new Uint8Array(archivo, 4 + largo + desde, tamano);
 
-  const armar = ({ vertices, indices, posicion, normal, caras }: Malla) => {
-    const p = new Int16Array(vertices * 4);
-    const n = new Int16Array(vertices * 4);
-    const c = new Uint16Array(indices);
+  const armar = ({ vertices, indices, posicion, normal, caras, lisa, normalLisa }: Malla) => {
     const comoBytes = (datos: Int16Array | Uint16Array) => new Uint8Array(datos.buffer);
-    MeshoptDecoder.decodeGltfBuffer(comoBytes(p), vertices, 8, bloque(posicion), "ATTRIBUTES");
-    MeshoptDecoder.decodeGltfBuffer(comoBytes(n), vertices, 8, bloque(normal), "ATTRIBUTES", "OCTAHEDRAL");
+    /** Cada vértice viene con cuatro valores; el cuarto es relleno. */
+    const abrir = (origen: Bloque, filtro?: string) => {
+      const datos = new Int16Array(vertices * 4);
+      MeshoptDecoder.decodeGltfBuffer(comoBytes(datos), vertices, 8, bloque(origen), "ATTRIBUTES", filtro);
+      return datos;
+    };
+    const posiciones = (origen: Bloque) => {
+      const datos = abrir(origen);
+      const valores = Float32Array.from({ length: vertices * 3 }, (_, i) => datos[((i / 3) | 0) * 4 + (i % 3)] * ESCALA);
+      return new BufferAttribute(valores, 3);
+    };
+    const normales = (origen: Bloque) => {
+      const datos = abrir(origen, "OCTAHEDRAL");
+      const valores = Int16Array.from({ length: vertices * 3 }, (_, i) => datos[((i / 3) | 0) * 4 + (i % 3)]);
+      return new BufferAttribute(valores, 3, true);
+    };
+    const c = new Uint16Array(indices);
     MeshoptDecoder.decodeGltfBuffer(comoBytes(c), indices, 2, bloque(caras), "TRIANGLES");
 
-    const posiciones = new Float32Array(vertices * 3);
-    const normales = new Int16Array(vertices * 3);
-    for (let i = 0; i < vertices; i++) {
-      for (let eje = 0; eje < 3; eje++) {
-        posiciones[i * 3 + eje] = p[i * 4 + eje] * ESCALA;
-        normales[i * 3 + eje] = n[i * 4 + eje];
-      }
-    }
-
     const geometria = new BufferGeometry();
-    geometria.setAttribute("position", new BufferAttribute(posiciones, 3));
-    geometria.setAttribute("normal", new BufferAttribute(normales, 3, true));
+    geometria.setAttribute("position", posiciones(posicion));
+    geometria.setAttribute("normal", normales(normal));
+    if (lisa) geometria.setAttribute("lisa", posiciones(lisa));
+    if (normalLisa) geometria.setAttribute("normalLisa", normales(normalLisa));
     geometria.setIndex(new BufferAttribute(c, 1));
     return geometria;
   };

@@ -13,10 +13,10 @@ import {
 import { CENTRO_FILA, crearVecinos } from "./dientes";
 import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
-import { DUDA, LARGO, PASOS, PORTADA, VIDEO } from "./guion";
+import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
-import { mezclar, paso, tramo } from "./utiles";
+import { limitar, mezclar, paso, suave, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
 /** Lo que ocupa la barra de arriba en celular: la foto empieza debajo. */
@@ -42,6 +42,18 @@ const CIERRA = 0.3;
 
 /** En una pantalla ancha, dónde empieza el video; a la izquierda queda el texto. */
 const COLUMNA = 0.42;
+
+/**
+ * Con qué firmeza la animación sigue al scroll: cuanto más bajo, más pesada se siente.
+ * En la portada la piedra arrastra su peso; en el resto responde como siempre.
+ */
+const FIRMEZA = { piedra: 8, resto: 18 };
+/** Pantallas por segundo a las que se deja apurar la piedra, aunque el scroll vaya más rápido. */
+const APURO = 1;
+/** Un salto más largo que esto no se recorre: la escena aparece directamente ahí. */
+const SALTO = 2.6;
+/** El resorte que devuelve la piedra a su lugar después de cada pasada. */
+const RESORTE = { fuerza: 62, freno: 9.5 };
 
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
@@ -218,6 +230,41 @@ export async function montarEscena(
   const inicio = performance.now();
   let anterior = 0;
   let posicion: number | null = null;
+  let impulso = 0;
+  // Lo que cede la piedra bajo el pulido, y el ritmo al que se la está puliendo.
+  const cede = { lugar: 0, velocidad: 0 };
+  let pulidoAnterior: number | null = null;
+  let ritmo = 0;
+
+  /** Sigue al scroll como un cuerpo con masa: tarda en arrancar y frena sin pasarse. */
+  function seguirScroll(destino: number, dt: number) {
+    if (posicion === null || Math.abs(destino - posicion) > SALTO) {
+      posicion = destino;
+      impulso = 0;
+      return posicion;
+    }
+    const enPiedra = 1 - paso(posicion, 1.9, 2.6);
+    const firmeza = mezclar(FIRMEZA.resto, FIRMEZA.piedra, enPiedra);
+    const distancia = posicion - destino;
+    const empuje = (impulso + firmeza * distancia) * dt;
+    const queda = Math.exp(-firmeza * dt);
+    let avance = destino + (distancia + empuje) * queda - posicion;
+    impulso = (impulso - firmeza * empuje) * queda;
+    if (enPiedra > 0 && dt > 0) {
+      // Un scroll de golpe no se saltea el pulido; si queda muy atrás, se apura.
+      const tope = (APURO + Math.max(0, Math.abs(distancia) - 1.4) * 10) / enPiedra;
+      if (Math.abs(avance) > tope * dt) {
+        avance = Math.sign(avance) * tope * dt;
+        impulso = Math.sign(avance) * tope;
+      }
+    }
+    posicion += avance;
+    if (Math.abs(destino - posicion) < 0.001 && Math.abs(impulso) < 0.01) {
+      posicion = destino;
+      impulso = 0;
+    }
+    return posicion;
+  }
   const tono = new Color();
 
   function dibujar(y: number, tiempo: number, dt: number) {
@@ -225,7 +272,13 @@ export async function montarEscena(
     const esVertical = vertical.matches;
 
     // ---- cuánto avanzó cada momento del recorrido
-    const abierto = tramo(y, 0.08, 1.8);
+    // Cada pasada arranca trabada y se suelta; la primera es la que más cuesta.
+    const pasadas = PASADAS.map(([desde, hasta], i) => suave(Math.pow(tramo(y, desde, hasta), 1.7 - i * 0.3)));
+    const pulido = pasadas[0] + pasadas[1] + pasadas[2];
+    const remate = paso(y, ...REMATE);
+    // La piedra primero se raja, resiste y recién después se abre.
+    const apertura = Math.pow(tramo(y, ...APERTURA), 1.25);
+    const abierto = mezclar(suave(apertura), apertura, 0.35);
     // el diente viaja a la sonrisa, la foto se abre desde la boca y se cierra sobre él
     const haciaFoto = paso(y, 1.85, 2.6);
     const abreFoto = paso(y, 2.58, 3.2);
@@ -271,7 +324,19 @@ export async function montarEscena(
     } else if (y > 10.3) {
       giro = mezclar(giro, 0, enFila);
     }
-    const alAbrirse = mezclar(-Math.PI * 2.75, 0.34, 1 - Math.pow(1 - tramo(y, 0, 2.1), 1.7)) - 0.34;
+    // Mientras se pule, la piedra casi no gira. Al abrirse toma envión de a poco.
+    const alAbrirse =
+      mezclar(-Math.PI, 0, paso(y, APERTURA[0] - 0.1, 2.15)) -
+      0.3 * (1 - tramo(y, INICIO, APERTURA[0]));
+
+    // ---- lo que cede la piedra: la empuja la pasada y vuelve sola a su lugar
+    const avancePulido = dt > 0 && pulidoAnterior !== null ? (pulido - pulidoAnterior) / dt : 0;
+    pulidoAnterior = pulido;
+    ritmo += (Math.max(-4, Math.min(4, avancePulido)) - ritmo) * (1 - Math.exp(-dt * 14));
+    const activa = pasadas.findIndex((avance) => avance < 1);
+    const sentido = activa === 1 ? -1 : 1;
+    cede.velocidad += (sentido * ritmo * 0.9 - RESORTE.fuerza * cede.lugar - RESORTE.freno * cede.velocidad) * dt;
+    cede.lugar += cede.velocidad * dt;
     const porMano =
       (giroManual * (1 - cerca) + cursorSuave.x * 0.62 * calma) *
       (1 - (conVecinos ? enFila * (1 - dejaFila) * 0.75 : 0)) *
@@ -282,12 +347,15 @@ export async function montarEscena(
     const vuelta = Math.PI * (paso(y, 1.85, 2.42) + paso(y, 4.43, 5.05));
     pieza.rotation.set(
       cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta,
-      alAbrirse + giro + porMano + vaiven + alEntrar,
-      Math.sin(tiempo * 0.43) * 0.012,
+      alAbrirse + giro + porMano + vaiven + alEntrar + cede.lugar * 2.2,
+      Math.sin(tiempo * 0.43) * 0.012 - cede.lugar,
     );
 
     // ---- materiales: mármol que se abre, color de lo que se toca y lámina
-    uniformes.abierto.value = mezclar(-0.09, 1.42, Math.pow(abierto, 0.9));
+    uniformes.abierto.value = mezclar(-0.28, 1.42, abierto);
+    uniformes.pasadas.value.set(pasadas[0], pasadas[1], pasadas[2]);
+    uniformes.remate.value = remate;
+    uniformes.presion.value = 0.4 + 0.6 * limitar(Math.abs(ritmo) / 1.6);
     uniformes.cerca.value = cerca;
     uniformes.blanco.value = blanqueamiento * (1 - resina) * 0.9;
     uniformes.toca.value.set(resina * (1 - porcelana) * 0.34, porcelana * 0.9 * (1 - saleLamina));
@@ -342,9 +410,12 @@ export async function montarEscena(
     pieza.visible = !tapados;
 
     // ---- altura, apoyos y vecinos
-    const salto = Math.sin(Math.PI * tramo(y, 0.25, 1.85)) * 0.34;
-    pieza.position.y = 1.22 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
-    const tamanoApoyo = mezclar(3.1, 2.1, abierto);
+    const salto = Math.sin(Math.PI * paso(y, 0.95, 1.85)) * 0.34;
+    // Se inclina sobre su borde de abajo, así no se hunde en el piso.
+    pieza.position.x = cede.lugar * 1.2;
+    pieza.position.y = 1.22 + Math.abs(cede.lugar) * 0.7 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
+    // En el aire la sombra se agranda y se aclara; al apoyarse se junta y oscurece.
+    const tamanoApoyo = mezclar(3.1, 2.1, abierto) * (1 + salto * 0.7);
     apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
     apoyo.material.opacity = (1 - salto * 1.7) * (1 - enFoto);
     vecinos.mover(y, { tiempo, cursor: cursorSuave.x });
@@ -377,6 +448,9 @@ export async function montarEscena(
       .multiplyScalar(DISTANCIA_CAMARA);
     camara.position.y += 1.15;
     camara.lookAt(0, 1.2 + salto * 0.5, 0);
+    // La derecha de la pantalla, vista desde la pieza: por ahí avanzan las pasadas.
+    const angulo = azimut - pieza.rotation.y;
+    uniformes.lado.value.set(Math.cos(angulo), 0, -Math.sin(angulo));
     camara.rotateZ(INCLINACION * enFoto);
     camara.aspect = ancho / alto;
 
@@ -473,7 +547,7 @@ export async function montarEscena(
     portada.classList.toggle("entra", y > PORTADA.entra);
     marco.style.setProperty("--franja", String(paso(y, 2.66, 3.1) - bajaHoja));
     portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
-    frase.classList.toggle("entra", y > 0.55 && y < 1.8);
+    frase.classList.toggle("entra", y > FRASE[0] && y < FRASE[1]);
     ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
     duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
     duda.classList.toggle("responde", y > DUDA.responde);
@@ -523,12 +597,8 @@ export async function montarEscena(
       return;
     }
     if (hayQueMedir) medir();
-    const destino = Math.max(0, Math.min(LARGO, -top / medidas.unidad));
-    // Sigue al scroll con suavidad, salvo en un salto largo.
-    if (posicion === null || Math.abs(destino - posicion) > 2) posicion = destino;
-    posicion += (destino - posicion) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(destino - posicion) < 0.001) posicion = destino;
-    dibujar(posicion, (ahora - inicio) / 1000, dt);
+    const destino = Math.max(INICIO, Math.min(FIN, INICIO - top / medidas.unidad));
+    dibujar(seguirScroll(destino, dt), (ahora - inicio) / 1000, dt);
   }
 
   if (!quieta) {

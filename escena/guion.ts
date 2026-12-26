@@ -1,8 +1,23 @@
 /**
- * Cuándo aparece cada texto. La unidad es una pantalla de scroll:
- * `LARGO` es el alto total del recorrido y coincide con `--largo` en globals.css.
+ * Cuándo aparece cada texto. La unidad es una pantalla de scroll. El recorrido va de
+ * `INICIO` a `FIN`; el pulido empieza antes del cero para no correr todo lo demás.
+ * Si cambia el total, cambia también el alto de `.animada .historia` en globals.css.
  */
-export const LARGO = 20;
+export const INICIO = -0.6;
+export const FIN = 20;
+export const LARGO = FIN - INICIO;
+
+/** El pulido, en tres pasadas. Cada una pide menos scroll que la anterior: la piedra se va soltando. */
+export const PASADAS: Tramo[] = [
+  [-0.55, -0.08],
+  [-0.1, 0.22],
+  [0.2, 0.44],
+];
+/** El brillo que cruza la piedra ya lisa. Termina antes de la apertura: esa es la pausa. */
+export const REMATE: Tramo = [0.42, 0.7];
+export const APERTURA: Tramo = [0.74, 1.8];
+/** La frase entra con la piedra ya abriéndose. */
+export const FRASE: Tramo = [1.0, 1.8];
 
 /** Cuándo está el título de la portada, junto al video. */
 export const PORTADA = { entra: 2.95, sale: 4.0 };
@@ -15,7 +30,7 @@ export const TURNO = 18.7;
 
 export const DUDA = { entra: 5.6, responde: 6.05, sale: 6.75 };
 
-type Tramo = [entra: number, sale: number];
+export type Tramo = [entra: number, sale: number];
 
 /** Un tramo por cada paso, en el orden en que están en la página. */
 export const PASOS: Record<string, Tramo[]> = {
