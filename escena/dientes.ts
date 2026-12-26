@@ -1,6 +1,6 @@
 import { BufferAttribute, Group, Mesh, type BufferGeometry, type MeshPhysicalMaterial } from "three";
 import type { crearApoyo } from "./estudio";
-import { limitar, mezclar, paso, tramo } from "./utiles";
+import { limitar, mezclar, moverse, paso, tramo } from "./utiles";
 
 type Definicion = {
   /** Lugar en la fila. */
@@ -116,8 +116,8 @@ export function crearVecinos(
         const avance =
           tramo(y, 10.5 + v.orden * 0.1, 11.15 + v.orden * 0.1) *
           (1 - tramo(y, 13.95 - v.orden * 0.08, 14.5 - v.orden * 0.08));
-        const alCostado = paso(avance, 0, 0.75);
-        const alFrente = paso(avance, 0.45, 1);
+        const alCostado = moverse(avance, 0, 0.75);
+        const alFrente = moverse(avance, 0.45, 1);
         const mirada = Math.max(-0.3, Math.min(0.3, (cursor * 4.2 - v.distancia) * 0.05));
 
         v.grupo.visible = avance > 0;

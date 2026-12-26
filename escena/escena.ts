@@ -16,7 +16,7 @@ import { abrirGeometria } from "./geometria";
 import { APERTURA, DUDA, FIN, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
-import { limitar, mezclar, paso, suave, tramo } from "./utiles";
+import { limitar, mezclar, moverse, paso, suave, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
 /** Lo que ocupa la barra de arriba en celular: la foto empieza debajo. */
@@ -45,9 +45,9 @@ const COLUMNA = 0.42;
 
 /**
  * Con qué firmeza la animación sigue al scroll: cuanto más bajo, más pesada se siente.
- * En la portada la piedra arrastra su peso; en el resto responde como siempre.
+ * En la portada la piedra arrastra su peso; en el resto es más ágil, pero también arranca y frena de a poco.
  */
-const FIRMEZA = { piedra: 8, resto: 18 };
+const FIRMEZA = { piedra: 8, resto: 12 };
 /** Pantallas por segundo a las que se deja apurar la piedra, aunque el scroll vaya más rápido. */
 const APURO = 1;
 /** Un salto más largo que esto no se recorre: la escena aparece directamente ahí. */
@@ -298,31 +298,31 @@ export async function montarEscena(
     if (Math.abs(sacado - porSacar) < 0.004) sacado = porSacar;
     const abierto = Math.max(sacado, paso(y, 1.72, 1.92));
     // el diente viaja a la sonrisa, la foto se abre desde la boca y se cierra sobre él
-    const haciaFoto = paso(y, 1.85, 2.6);
-    const abreFoto = paso(y, 2.58, 3.2);
-    const cierraFoto = paso(y, 4.1, 4.45);
-    const enFoto = haciaFoto * (1 - paso(y, 4.42, 5.0));
+    const haciaFoto = moverse(y, 1.85, 2.6);
+    const abreFoto = moverse(y, 2.58, 3.2);
+    const cierraFoto = moverse(y, 4.1, 4.45);
+    const enFoto = haciaFoto * (1 - moverse(y, 4.42, 5.0));
     const seCierra = y > 3.6;
     // duda
-    const vuelve = paso(y, 6.8, 7.6);
-    const cerca = paso(y, 4.85, 5.6) * (1 - vuelve);
+    const vuelve = moverse(y, 6.8, 7.6);
+    const cerca = moverse(y, 4.85, 5.6) * (1 - vuelve);
     const calma = mezclar(1, 0.55, haciaFoto) * (1 - cerca * 0.92);
     // tratamientos
     const z = Math.max(0, y - 7.6);
     const blanqueamiento = paso(z, 0, 0.55);
-    const resina = paso(z, 0.8, 1.25);
-    const porcelana = paso(z, 1.85, 2.3);
+    const resina = moverse(z, 0.8, 1.25);
+    const porcelana = moverse(z, 1.85, 2.3);
     // fila de dientes
     const saleLamina = paso(y, 10.35, 10.75);
-    const enFila = paso(y, 10.45, 11.35);
+    const enFila = moverse(y, 10.45, 11.35);
     const conVecinos = y > 10.3 && y < 14.6;
     // consulta y turno
     const enConsulta = y > 13.6;
-    const dejaFila = paso(y, 14.0, 14.75);
-    const miramos = paso(y, 14.1, 15.3);
-    const probamos = paso(y, 15.4, 15.75);
-    const decidis = paso(y, 16.4, 16.8);
-    const enTurno = paso(y, 18.0, 18.5);
+    const dejaFila = moverse(y, 14.0, 14.75);
+    const miramos = moverse(y, 14.1, 15.3);
+    const probamos = moverse(y, 15.4, 15.75);
+    const decidis = moverse(y, 16.4, 16.8);
+    const enTurno = moverse(y, 18.0, 18.5);
 
     // ---- cursor y arrastre
     const seguir = 1 - Math.exp(-dt * 5);
@@ -335,7 +335,7 @@ export async function montarEscena(
 
     // ---- giro de la pieza
     let giro =
-      mezclar(mezclar(mezclar(0.34, 0, paso(y, 1.85, 2.5)), 0.3, vuelve), -0.62, porcelana) -
+      mezclar(mezclar(mezclar(0.34, 0, moverse(y, 1.85, 2.5)), 0.3, vuelve), -0.62, porcelana) -
       resina * (1 - porcelana) * 0.95;
     if (enConsulta) {
       giro = mezclar(-Math.PI * 2, 0.3, miramos) + mezclar(0, -0.88, probamos) + mezclar(0, 0.92, decidis);
@@ -344,7 +344,7 @@ export async function montarEscena(
     }
     // Mientras se pule, la piedra casi no gira. Al abrirse toma envión de a poco.
     const alAbrirse =
-      mezclar(-Math.PI, 0, paso(y, APERTURA[0] - 0.1, 2.15)) -
+      mezclar(-Math.PI, 0, moverse(y, APERTURA[0] - 0.1, 2.15)) -
       0.3 * (1 - tramo(y, INICIO, APERTURA[0]));
 
     // ---- lo que cede la piedra: la empuja la pasada y vuelve sola a su lugar
@@ -384,7 +384,7 @@ export async function montarEscena(
     const vaiven = Math.sin(tiempo * 0.55) * (conCursor.matches ? 0.07 : 0.2) * (1 - cerca) * (1 - enFoto);
     const alEntrar = -1.6 * Math.exp(-tiempo * 1.5);
     // Da una vuelta hacia adelante y queda con la encía arriba, como en la boca.
-    const vuelta = Math.PI * (paso(y, 1.85, 2.42) + paso(y, 4.43, 5.05));
+    const vuelta = Math.PI * (moverse(y, 1.85, 2.42) + moverse(y, 4.43, 5.05));
     pieza.rotation.set(
       cursorSuave.y * 0.1 * calma - cerca * 0.24 + vuelta + sacudir(tiempo, 1) * tiembla * TEMBLOR.gira,
       alAbrirse + giro + porMano + vaiven + alEntrar + cede.lugar * 2.2,
@@ -403,10 +403,10 @@ export async function montarEscena(
 
     const esPorcelana = porcelana > 0.02;
     let laminaVisible = esPorcelana ? paso(z, 1.95, 2.3) : resina;
-    let separada = esPorcelana ? mezclar(1.0, 0.42, paso(z, 1.9, 2.7)) : mezclar(0.9, 0.36, paso(z, 0.85, 1.5));
+    let separada = esPorcelana ? mezclar(1.0, 0.42, moverse(z, 1.9, 2.7)) : mezclar(0.9, 0.36, moverse(z, 0.85, 1.5));
     if (enConsulta) {
       laminaVisible = probamos * (1 - paso(y, 16.6, 16.95));
-      separada = mezclar(mezclar(1.1, 0.012, paso(y, 15.6, 16.15)), 1.0, decidis);
+      separada = mezclar(mezclar(1.1, 0.012, moverse(y, 15.6, 16.15)), 1.0, decidis);
     } else if (saleLamina > 0) {
       laminaVisible = 1 - saleLamina;
       separada = 0.42 + saleLamina * 0.7;
@@ -450,11 +450,11 @@ export async function montarEscena(
     pieza.visible = !tapados;
 
     // ---- altura, apoyos y vecinos
-    const salto = Math.sin(Math.PI * paso(y, 1.42, 1.88)) * 0.2;
+    const salto = Math.sin(Math.PI * moverse(y, 1.42, 1.88)) * 0.2;
     // Se inclina sobre su borde de abajo, así no se hunde en el piso.
     pieza.position.x = cede.lugar * 1.2 + sacudir(tiempo, 9) * tiembla * TEMBLOR.corre;
     pieza.position.y = 1.22 + Math.abs(cede.lugar) * 0.7 +
-      Math.abs(sacudir(tiempo, 13)) * tiembla * TEMBLOR.corre * 0.6 + salto + Math.sin(Math.PI * tramo(y, 1.85, 2.45)) * 0.25;
+      Math.abs(sacudir(tiempo, 13)) * tiembla * TEMBLOR.corre * 0.6 + salto + Math.sin(Math.PI * moverse(y, 1.85, 2.45)) * 0.25;
     // En el aire la sombra se agranda y se aclara; al apoyarse se junta y oscurece.
     const tamanoApoyo = mezclar(3.1, 2.1, abierto) * (1 + salto * 0.7);
     apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
