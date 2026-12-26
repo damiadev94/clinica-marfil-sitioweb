@@ -11,7 +11,6 @@ import relieveAtras from "./recursos/marmol/relieve-atras.webp";
 import relieveDerecha from "./recursos/marmol/relieve-derecha.webp";
 import relieveFrente from "./recursos/marmol/relieve-frente.webp";
 import relieveIzquierda from "./recursos/marmol/relieve-izquierda.webp";
-import pared from "./recursos/pared.webp";
 
 // Orden que espera un mapa cúbico: +x, -x, +y, -y, +z, -z.
 const COLOR = [colorDerecha, colorIzquierda, colorArriba, colorAbajo, colorFrente, colorAtras];
@@ -31,8 +30,6 @@ export type Recursos = {
   grano: HTMLImageElement;
   color: HTMLImageElement[];
   relieve: HTMLImageElement[];
-  /** La pared de la foto, sin la persona y continuada hacia los costados. */
-  pared: HTMLImageElement;
 };
 
 async function bajarArchivo(direccion: URL) {
@@ -59,13 +56,12 @@ async function bajarImagen({ src }: { src: string }) {
 
 /** No depende de three.js, así las descargas arrancan a la par que el código 3D. */
 export async function bajarRecursos(): Promise<Recursos> {
-  const [geometria, campo, imagenGrano, color, relieve, imagenPared] = await Promise.all([
+  const [geometria, campo, imagenGrano, color, relieve] = await Promise.all([
     bajarGeometria(),
     bajarCampo(),
     bajarImagen(grano),
     Promise.all(COLOR.map(bajarImagen)),
     Promise.all(RELIEVE.map(bajarImagen)),
-    bajarImagen(pared),
   ]);
-  return { geometria, campo, grano: imagenGrano, color, relieve, pared: imagenPared };
+  return { geometria, campo, grano: imagenGrano, color, relieve };
 }

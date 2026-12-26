@@ -52,8 +52,10 @@ test.describe("con animación", () => {
       page.evaluate((n) => scrollTo(0, (n * document.querySelector("section")!.offsetHeight) / 20), pantallas);
     await bajar(3.2);
     await expect(page.locator(".portada")).toHaveClass(/entra/);
-    await expect(page.locator(".foto")).toBeVisible(); // la persona que sonríe, al lado
+    await expect(page.locator(".foto")).toBeVisible(); // la sonrisa, al lado
+    await expect(page.locator(".foto")).toHaveClass(/anda/); // y ahí arranca el video
     await bajar(8);
+    await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
     await expect(page.locator(".tratamientos .paso.entra")).toContainText("Blanqueamiento");
   });
 

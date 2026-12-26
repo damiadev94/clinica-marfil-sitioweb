@@ -54,7 +54,7 @@ export const tratamientos = {
 };
 
 export const natural = {
-  imagen: "Primer plano de una mujer joven que sonríe y muestra los dientes de arriba",
+  imagen: "Primer plano de una sonrisa que muestra los dientes de arriba",
   titulo: { texto: "Natural", resalta: "no es parejo" },
   detalles: [
     "Tus dientes no son todos iguales: cada uno tiene su tono, su ancho y su borde.",
@@ -107,9 +107,13 @@ export const turno = {
 export const pie = {
   aviso:
     "Marfil es una clínica ficticia de odontología estética en Buenos Aires. Este sitio es una demostración.",
-  foto: {
-    texto: "Foto:",
-    autor: "Jake Nackos",
-    enlace: "https://unsplash.com/photos/woman-in-white-crew-neck-shirt-smiling-IF9TK5Uy-KI",
+  video: {
+    texto: "Videos: Pexels, de",
+    autores: [
+      { nombre: "Sound On", enlace: "https://www.pexels.com/video/extreme-close-up-of-a-smiling-woman-3761533/" },
+      { nombre: "Cedric Fauntleroy", enlace: "https://www.pexels.com/@cedric-fauntleroy/" },
+      { nombre: "Gustavo Fring", enlace: "https://www.pexels.com/video/cosmetic-dentistry-5889028/" },
+      { nombre: "Shiny Diamond", enlace: "https://www.pexels.com/@shiny-diamond/" },
+    ],
   },
 };

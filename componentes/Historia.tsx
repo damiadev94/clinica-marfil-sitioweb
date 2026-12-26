@@ -64,14 +64,18 @@ export function Historia() {
         </div>
 
         <div className="foto">
-          <Image
-            src="/img/persona.webp"
-            alt={natural.imagen}
-            width={2600}
-            height={2700}
-            unoptimized
-            fetchPriority="low"
-          />
+          <div className="cuadro">
+            <Image
+              src="/img/sonrisa.webp"
+              alt={natural.imagen}
+              width={2592}
+              height={2160}
+              unoptimized
+              fetchPriority="low"
+            />
+            {/* La dirección la pone la escena: la versión fija no lo baja. */}
+            <video muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} />
+          </div>
         </div>
         <div className="caja natural">
           <div className="paso">

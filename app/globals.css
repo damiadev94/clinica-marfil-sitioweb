@@ -290,7 +290,10 @@ html.animada .solo-fija {
   width: 100%;
   height: 70svh;
   object-fit: cover;
-  object-position: 46% 49%;
+  object-position: 50% 56%;
+}
+.foto video {
+  display: none;
 }
 .natural h2 {
   font-size: clamp(44px, 9.1vw, 160px);
@@ -534,22 +537,35 @@ select {
   }
 }
 
+/* Su lugar, su tamaño y su acercamiento los pone la escena. */
 .animada .foto {
   position: absolute;
-  inset: 0;
   z-index: 1;
   visibility: hidden;
   background: none;
   pointer-events: none;
 }
-.animada .foto img {
+.animada .cuadro {
   position: absolute;
-  max-width: none;
-  height: auto;
-  /* El centro de la sonrisa: la foto crece desde ahí. */
-  transform-origin: 47.81% 57.52%;
-  /* Los bordes se pierden en la misma pared, que sigue en el lienzo. */
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 88%, transparent);
+  top: 0;
+  left: 0;
+  /* El centro del diente que seguimos: la foto crece desde ahí. */
+  transform-origin: 48.38% 57.59%;
+}
+.animada .foto :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.animada .foto video {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.animada .foto.anda video {
+  opacity: 1;
 }
 
 /* ---------- versión fija: una escena debajo de la otra ---------- */

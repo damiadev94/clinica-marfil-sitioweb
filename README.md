@@ -1,6 +1,6 @@
 # Marfil
 
-Sitio de demostración de una clínica ficticia de odontología estética en Buenos Aires. Es un relato en una página: un bloque de mármol se abre con el scroll, aparece un diente natural, el diente calza en la sonrisa de una persona y cada escena responde cuánto se toca en cada tratamiento.
+Sitio de demostración de una clínica ficticia de odontología estética en Buenos Aires. Es un relato en una página: un bloque de mármol se abre con el scroll, aparece un diente natural, el diente calza en una sonrisa, corre un video de la clínica y cada escena responde cuánto se toca en cada tratamiento.
 
 Next.js, TypeScript y three.js. No usa base de datos ni variables obligatorias.
 
@@ -38,7 +38,8 @@ El HTML llega en su **versión fija**, que se lee completa sin JavaScript. Antes
 - **El 3D es three.js directo.** Hay una sola escena atada al scroll que cambia cada cuadro; React solo la monta y la desmonta.
 - **Las formas van comprimidas** en `escena/recursos/geometria.bin`. El original está en `recursos/geometria.json`; si cambia, correr `npm run geometria`.
 - **La piedra es maciza, no una cáscara.** `escena/recursos/campo.bin` guarda, para cada punto, cuándo se parte; el material busca ahí la cara de la rotura. La textura se hornea en Blender.
-- **La foto y el diente 3D se alinean por medidas fijas** (`FOTO`, en `escena/escena.ts`). Si se cambia la foto, hay que medir de nuevo.
+- **El video y el diente 3D se alinean por medidas fijas** (`FOTO`, en `escena/escena.ts`). El diente entra sobre `sonrisa.webp`, que es el primer cuadro del video; si cambia uno, hay que rehacer el otro y medir de nuevo.
+- **El video va mudo y en bucle, y solo corre mientras se ve la portada.** Los archivos se arman con `herramientas/compilado.sh` a partir de los originales de Pexels.
 - **El formulario no envía ni guarda nada.** Muestra una confirmación de ejemplo.
 - **No hay datos estructurados de clínica** para buscadores, porque la clínica no existe.
 
@@ -46,4 +47,4 @@ El HTML llega en su **versión fija**, que se lee completa sin JavaScript. Antes
 
 En Vercel no hace falta configurar nada. Con un dominio propio, definir `SITIO_URL` (por ejemplo, `https://ejemplo.com`) para los enlaces de Google y de las vistas previas en redes.
 
-Foto: [Jake Nackos, en Unsplash](https://unsplash.com/photos/woman-in-white-crew-neck-shirt-smiling-IF9TK5Uy-KI).
+Videos, con la [licencia de Pexels](https://www.pexels.com/license/): [la sonrisa](https://www.pexels.com/video/extreme-close-up-of-a-smiling-woman-3761533/), de Sound On; [la atención](https://www.pexels.com/video/woman-getting-dental-cleaning-4490544/), [la explicación](https://www.pexels.com/video/dentist-explaining-the-dentures-4488805/) y [el detalle](https://www.pexels.com/video/cleaning-patients-teeth-4490552/), de Cedric Fauntleroy; [la elección del color](https://www.pexels.com/video/cosmetic-dentistry-5889028/), de Gustavo Fring; [el cierre](https://www.pexels.com/video/woman-with-pink-lipstick-3762907/), de Shiny Diamond.
