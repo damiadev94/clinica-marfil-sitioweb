@@ -13,10 +13,11 @@ import {
 import { CENTRO_FILA, crearVecinos } from "./dientes";
 import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
-import { APERTURA, DERIVA, DUDA, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
+import { alLugar, alScroll, APERTURA, DERIVA, DUDA, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
 import { crearSeguidor } from "./ritmo";
+import { crearTextos } from "./textos";
 import { limitar, mezclar, moverse, paso, suave, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
@@ -96,6 +97,23 @@ export async function montarEscena(
     const pasos = [...caja.querySelectorAll<HTMLElement>(".paso")];
     return { caja, pasos: pasos.map((elemento, i) => ({ elemento, tramo: tramos[i] })) };
   });
+
+  const hijos = (elemento: HTMLElement) =>
+    [...elemento.children].filter((hijo): hijo is HTMLElement => hijo instanceof HTMLElement && !hijo.matches(".fija"));
+  const [pregunta, respuesta] = hijos(duda);
+  const textos = crearTextos([
+    { renglones: [frase], tramo: FRASE },
+    { renglones: hijos(portada), tramo: [PORTADA.entra, PORTADA.sale], conHoja: true },
+    { renglones: [pregunta], tramo: [DUDA.entra, DUDA.sale] },
+    { renglones: [respuesta], tramo: [DUDA.responde, DUDA.sale] },
+    ...cajas.flatMap(({ caja, pasos }) => [
+      ...pasos.map(({ elemento, tramo }) => ({ renglones: hijos(elemento), tramo })),
+      {
+        renglones: [...caja.querySelectorAll<HTMLElement>(".guia")],
+        tramo: [pasos[0].tramo[0], pasos[pasos.length - 1].tramo[1]] as [number, number],
+      },
+    ]),
+  ]);
 
   const geometria = await abrirGeometria(recursos.geometria);
   senal.throwIfAborted();
@@ -282,7 +300,7 @@ export async function montarEscena(
     // tratamientos
     const z = Math.max(0, y - 7.6);
     const blanqueamiento = paso(z, 0, 0.55);
-    const resina = moverse(z, 0.8, 1.25);
+    const resina = moverse(z, 0.8, 1.4);
     const porcelana = moverse(z, 1.85, 2.5);
     // fila de dientes
     const saleLamina = paso(y, 10.35, 10.75);
@@ -495,7 +513,7 @@ export async function montarEscena(
     const fila = () => {
       const altoFila = esVertical
         ? Math.min(ancho * 0.56, (medidas.natural - 100) * 0.62)
-        : Math.min(ancho * 0.3, alto * 0.47);
+        : Math.min(ancho * 0.3, alto * 0.44);
       return {
         alto: altoFila,
         x: ancho / 2 - (CENTRO_FILA * altoFila) / ALTO_DIENTE,
@@ -557,17 +575,14 @@ export async function montarEscena(
     // ---- textos
     // En vertical la hoja baja entera, cuando el final de la foto ya no se ve.
     const bajaHoja = esVertical ? paso(y, PORTADA.sale - 0.05, PORTADA.sale + 0.4) : 0;
-    const portadaVisible = 1 - (esVertical ? bajaHoja : tramo(y, PORTADA.sale - 0.25, PORTADA.sale));
-    portada.style.opacity = String(esVertical ? 1 : portadaVisible);
+    const portadaVisible = 1 - (esVertical ? bajaHoja : tramo(y, PORTADA.sale - 0.01, PORTADA.sale));
     portada.style.visibility = portadaVisible ? "visible" : "hidden";
     portada.style.transform = bajaHoja ? `translateY(${bajaHoja * (alto - medidas.portada + 30)}px)` : "";
     portada.classList.toggle("entra", y > PORTADA.entra);
     marco.style.setProperty("--franja", String(paso(y, 2.66, 3.1) - bajaHoja));
     portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
-    frase.classList.toggle("entra", y > FRASE[0] && y < FRASE[1]);
     ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < FRASE[1]);
-    duda.classList.toggle("entra", y > DUDA.entra && y < DUDA.sale);
-    duda.classList.toggle("responde", y > DUDA.responde);
+    textos.mover(alScroll(y), esVertical);
     for (const { caja, pasos } of cajas) {
       let alguno = false;
       for (const { elemento, tramo: [entra, sale] } of pasos) {
@@ -615,7 +630,7 @@ export async function montarEscena(
     }
     if (hayQueMedir) medir();
     const destino = Math.max(0, Math.min(LARGO, -top / medidas.unidad));
-    dibujar(seguirScroll(destino, dt), (ahora - inicio) / 1000, dt);
+    dibujar(alLugar(seguirScroll(destino, dt)), (ahora - inicio) / 1000, dt);
   }
 
   if (!quieta) {
@@ -634,6 +649,7 @@ export async function montarEscena(
       dibujar(pantalla, 9, 0);
     },
     desmontar() {
+      textos.soltar();
       render.setAnimationLoop(null);
       observador.disconnect();
       correrVideo(false);

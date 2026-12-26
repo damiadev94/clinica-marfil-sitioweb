@@ -11,7 +11,7 @@ export const paso = (valor: number, desde: number, hasta: number) =>
   suave(tramo(valor, desde, hasta));
 
 /** Cuánto se marca el arranque y el freno en `moverse`: 1 es parejo; más alto, más contraste. */
-const CONTRASTE = 1.6;
+const CONTRASTE = 3.2;
 
 /**
  * Para lo que se traslada o gira: arranca muy despacio, toma velocidad y se asienta.

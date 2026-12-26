@@ -13,29 +13,33 @@ export const FIN = 20;
 const RECORRIDO: [hasta: number, pantallas: number][] = [
   [0.72, 1.35], // el pulido
   [1.4, 1], // la piedra se quiebra
-  [1.82, 0.4],
-  [2.6, 0.9], // el diente viaja a la sonrisa
-  [3.15, 0.8],
-  [3.8, 0.55], // el video
-  [4.5, 0.8],
-  [5.4, 1.1], // hacia el esmalte
-  [6.8, 0.9], // la duda
-  [7.7, 1.1],
-  [8.4, 0.4], // blanqueamiento
-  [9, 0.8], // resina
-  [9.45, 0.3],
-  [10.2, 0.95], // porcelana
+  [1.82, 0.5],
+  [2.34, 1.25], // el diente viaja a la sonrisa
+  [2.54, 0.1],
+  [3.15, 1.1],
+  [3.8, 0.9], // el video
+  [4.03, 0.35],
+  [4.14, 0.06],
+  [4.36, 0.7], // la foto se cierra sobre el diente
+  [4.5, 0.1],
+  [5.6, 1.5], // hacia el esmalte
+  [6.8, 1.5], // la duda
+  [7.7, 1.4],
+  [8.4, 0.6], // blanqueamiento
+  [9, 1], // resina
+  [9.45, 0.35],
+  [10.2, 1.25], // porcelana
   [10.35, 0.1],
-  [11.5, 1.3], // se arma la fila
-  [13.45, 0.8],
+  [11.5, 1.6], // se arma la fila
+  [13.45, 1],
   [13.9, 0.3],
-  [15.15, 1.4], // Miramos
-  [15.4, 0.15],
-  [16, 1], // Probamos
-  [16.4, 0.25],
-  [16.9, 0.8], // Decidís
-  [17.95, 0.75], // quién atiende
-  [18.5, 0.6], // turno
+  [15.15, 1.7], // Miramos
+  [15.4, 0.2],
+  [16, 1.2], // Probamos
+  [16.4, 0.3],
+  [16.9, 1], // Decidís
+  [17.95, 1.1], // quién atiende
+  [18.5, 0.8], // turno
   [20, 1.3], // la última pantalla es la página que sigue de largo
 ];
 
@@ -80,7 +84,7 @@ export const QUIEBRES: [cuando: number, sacado: number][] = [
 export const FRASE: Tramo = [1.0, 1.95];
 
 /**
- * Una deriva leve y pareja de la mirada, para que tampoco las pausas queden muertas:
+ * Una deriva leve y pareja de la mirada, para que las pausas no queden muertas:
  * [momento, hacia qué lado]. Cambia de sentido en medio de un movimiento, donde no se nota.
  */
 export const DERIVA: [momento: number, lado: number][] = [
@@ -93,24 +97,6 @@ export const DERIVA: [momento: number, lado: number][] = [
   [16.65, -1],
   [18.2, 1],
   [20, -1],
-];
-
-/**
- * Los movimientos que no pueden quedar por la mitad: si el scroll para ahí, se terminan
- * solos (escena/ritmo.ts).
- */
-export const MOVIMIENTOS: Tramo[] = [
-  [0.72, 1.82], // la piedra se quiebra y aparece el diente
-  [1.85, 3.15], // el diente viaja a la sonrisa y se abre el video
-  [3.75, 5.6], // el video se cierra sobre el diente y nos acercamos al esmalte
-  [6.8, 8.1], // se aleja: blanqueamiento
-  [8.4, 9.0], // resina
-  [9.45, 10.2], // porcelana
-  [10.35, 11.65], // se arma la fila
-  [13.4, 15.3], // se guarda la fila y el diente da la vuelta: Miramos
-  [15.4, 16.15], // Probamos
-  [16.4, 16.9], // Decidís
-  [18.0, 18.5], // turno
 ];
 
 /** Cuándo está el título de la portada, junto al video. */

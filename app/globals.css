@@ -406,7 +406,7 @@ select {
 /* ---------- versión animada: todo comparte una pantalla ---------- */
 
 .animada .historia {
-  /* 20 pantallas: el mismo número que LARGO en escena/guion.ts. */
+  /* LARGO, en escena/guion.ts. */
   height: calc(var(--largo) * 100vh);
 }
 .animada .marco {
@@ -459,23 +459,6 @@ select {
 .animada .portada.entra {
   pointer-events: auto;
 }
-.animada .portada > * {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 0.5s,
-    transform 0.7s var(--llegada);
-}
-.animada .portada.entra > * {
-  opacity: 1;
-  transform: none;
-}
-.animada .portada.entra > :nth-child(2) {
-  transition-delay: 0.12s;
-}
-.animada .portada.entra > :nth-child(3) {
-  transition-delay: 0.24s;
-}
 .animada .duda {
   z-index: 2;
   inset: 0;
@@ -504,22 +487,21 @@ select {
   margin-bottom: 10px;
 }
 
-/* Los textos salen rápido y entran despacio, sin cruzarse. */
-.animada :is(.frase, .ayuda, .duda > *, .paso, .guia) {
+/* La opacidad y el lugar de cada texto los pone la escena, según el scroll (escena/textos.ts). */
+.animada :is(.portada > *, .frase, .duda > *, .paso, .guia, .ayuda) {
   opacity: 0;
-  transform: translateY(22px);
-  pointer-events: none;
-  transition:
-    opacity 0.16s,
-    transform 0s 0.16s;
 }
-.animada
-  :is(.frase.entra, .ayuda.entra, .duda.entra > h2, .duda.entra.responde > p, .paso.entra, .caja.entra .guia) {
+.animada :is(.frase, .duda > *, .paso, .guia, .ayuda) {
+  pointer-events: none;
+}
+.animada .paso.entra {
   opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.4s 0.16s,
-    transform 0.7s 0.16s var(--llegada);
+}
+.animada .ayuda {
+  transition: opacity 0.3s;
+}
+.animada .ayuda.entra {
+  opacity: 1;
 }
 .animada .turno .paso.entra {
   pointer-events: auto;
