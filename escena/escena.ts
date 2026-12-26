@@ -19,21 +19,33 @@ import type { Recursos } from "./recursos";
 import { mezclar, paso, tramo } from "./utiles";
 
 const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
+/** Lo que ocupa la barra de arriba en celular: la foto empieza debajo. */
+const ALTO_BARRA = 68;
 const DISTANCIA_CAMARA = 11;
 /** Alto del diente en la escena; con esto se pasa de píxeles a zoom. */
 const ALTO_DIENTE = 2.55;
 
 /**
- * Medidas sobre la foto, en píxeles de su versión de 1080 × 810: el centro de los
- * dientes de arriba y el diente que seguimos. Si cambia la foto, hay que medirlas de nuevo.
+ * Medidas de `persona.webp`, en sus píxeles: el centro de los dientes de arriba, el
+ * diente que seguimos y cuántas filas entran en pantalla en el primer plano (de la
+ * frente al cuello). Si cambia la foto, hay que medirlas de nuevo.
  */
-const FOTO = { alto: 810, proporcion: 4 / 3, bocaX: 484.2, bocaY: 584.2, dienteX: 472, dienteY: 585.8, altoDiente: 37.3 };
-/** `persona.webp` mide 2000 × 2300: fuera de esas medidas quedan 200 de pared arriba y 600 de cuerpo abajo. */
-const ANCHO_IMAGEN = 2000;
-const PARED_ARRIBA = 200;
+const FOTO = { ancho: 2600, bocaX: 1243, bocaY: 1553, dienteX: 1202, dienteY: 1552, altoDiente: 84, filas: 1546 };
+/** Cuánto se inclina ese diente en la foto, en radianes. */
+const INCLINACION = -0.01;
 
 /** Lugar de `pared.webp`, en píxeles de `persona.webp`. */
-const PARED = { x: -2400, y: -606, ancho: 5100, alto: 3100 };
+const PARED = { x: -2000, y: -200, ancho: 5200, alto: 3100 };
+
+/** Cuánto más cerca está la foto al abrirse, y cuánto se acerca al cerrarse. */
+const ABRE = 2.1;
+const CIERRA = 2;
+
+/**
+ * Vaivén de la persona: se inclina apenas, como un péndulo apoyado en el cuello.
+ * La pared del lienzo se inclina con ella, así la foto nunca muestra un borde.
+ */
+const VAIVEN = { angulo: 0.032, cuello: 900 };
 
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
@@ -284,29 +296,42 @@ export async function montarEscena(
 
     // ---- la foto se ubica por la sonrisa
     const pisoFoto = esVertical ? medidas.portada - 10 : alto;
-    const altoFoto = esVertical
-      ? Math.min(pisoFoto - 84, ancho * 1.08)
-      : Math.min(alto * 0.97, ancho * 0.62);
-    const k = altoFoto / FOTO.alto;
-    const fotoX = (esVertical ? ancho * 0.5 : ancho * 0.73) - 465 * k;
-    const fotoY = pisoFoto - altoFoto;
-    const px = (altoFoto * FOTO.proporcion) / ANCHO_IMAGEN;
+    const techoFoto = esVertical ? ALTO_BARRA : 0;
+    const altoFoto = pisoFoto - techoFoto;
+    // En una pantalla angosta la cara se achica antes que pisar el título.
+    const px = esVertical ? altoFoto / FOTO.filas : Math.min(altoFoto / FOTO.filas, ancho / 2780);
+    const boca = {
+      x: ancho * (esVertical ? 0.5 : 0.81),
+      // Sube lo necesario para que el borde de arriba de la foto quede siempre fuera de la pantalla.
+      y: techoFoto + Math.min(altoFoto * 0.63, (FOTO.bocaY - 100) * px),
+    };
+    const elegido = {
+      x: boca.x + (FOTO.dienteX - FOTO.bocaX) * px,
+      y: boca.y + (FOTO.dienteY - FOTO.bocaY) * px,
+    };
+    // Con mouse lo sigue; sin mouse va solo. Quieta mientras el diente 3D está en la boca.
+    const vaivenFoto =
+      VAIVEN.angulo *
+      (conCursor.matches ? cursorSuave.x : Math.sin(tiempo * 1.1)) *
+      paso(y, 2.75, 3.15) *
+      (1 - paso(y, 4.0, 4.25));
+    const fotoX = boca.x - FOTO.bocaX * px;
+    const fotoY = boca.y - FOTO.bocaY * px;
     pared.visible = enFoto > 0;
     pared.uniformes.pantalla.value.set(ancho, alto);
     pared.uniformes.lugar.value.set(
       fotoX + PARED.x * px,
-      fotoY + (PARED.y - PARED_ARRIBA) * px,
+      fotoY + PARED.y * px,
       PARED.ancho * px,
       PARED.alto * px,
     );
+    pared.uniformes.giro.value.set(boca.x, boca.y + VAIVEN.cuello * px, vaivenFoto);
     pared.uniformes.grano.value = 0.028 * Math.min(1, px * render.getPixelRatio());
-    const boca = { x: fotoX + FOTO.bocaX * k, y: fotoY + FOTO.bocaY * k };
-    const elegido = { x: fotoX + FOTO.dienteX * k, y: fotoY + FOTO.dienteY * k };
-    const zoomFoto = mezclar(3.4, 1, abreFoto) + cierraFoto * 3;
+    const zoomFoto = mezclar(ABRE, 1, abreFoto) + cierraFoto * CIERRA;
     const lejos = Math.hypot(Math.max(boca.x, ancho - boca.x), Math.max(boca.y, alto - boca.y)) * 1.7;
     const radio = seCierra
-      ? lejos * Math.pow((15 * k * zoomFoto) / lejos, cierraFoto)
-      : paso(y, 2.5, 2.64) * 62 * k * 3.4 * 1.45 + Math.pow(tramo(y, 2.62, 3.05), 1.6) * lejos;
+      ? lejos * Math.pow((45 * px * zoomFoto) / lejos, cierraFoto)
+      : paso(y, 2.5, 2.64) * 270 * px * ABRE + Math.pow(tramo(y, 2.62, 3.05), 1.6) * lejos;
 
     // El diente en 3D nunca convive con la cara: se va cuando solo se ve la boca
     // y vuelve cuando solo se ve un diente.
@@ -348,7 +373,7 @@ export async function montarEscena(
       .multiplyScalar(DISTANCIA_CAMARA);
     camara.position.y += 1.15;
     camara.lookAt(0, 1.2 + salto * 0.5, 0);
-    camara.rotateZ(-0.123 * enFoto);
+    camara.rotateZ(INCLINACION * enFoto);
     camara.aspect = ancho / alto;
 
     // ---- las tres luces se juntan en blanco cuando el diente queda a la vista
@@ -415,10 +440,10 @@ export async function montarEscena(
     }
     // Sobre la foto, el diente ocupa el lugar y el tamaño del que está en la sonrisa.
     if (enFoto > 0) {
-      const s = seCierra ? 4 : zoomFoto;
+      const s = seCierra ? 1 + CIERRA : zoomFoto;
       x = mezclar(x, boca.x + (elegido.x - boca.x) * s, enFoto);
       yCentro = mezclar(yCentro, boca.y + (elegido.y - boca.y) * s, enFoto);
-      altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(FOTO.altoDiente * k * s), enFoto));
+      altoPieza = Math.exp(mezclar(Math.log(altoPieza), Math.log(FOTO.altoDiente * px * s), enFoto));
     }
     // De cerca, el esmalte llena la pantalla.
     const lleno = Math.max(ancho / 0.27, alto / 0.42);
@@ -443,6 +468,7 @@ export async function montarEscena(
     portada.style.visibility = portadaVisible ? "visible" : "hidden";
     portada.style.transform = bajaHoja ? `translateY(${bajaHoja * (alto - medidas.portada + 30)}px)` : "";
     portada.classList.toggle("entra", y > PORTADA.entra);
+    marco.style.setProperty("--franja", String(paso(y, 2.66, 3.1) - bajaHoja));
     portada.style.setProperty("--hoja", String(1 - paso(y, 2.66, 3.1)));
     frase.classList.toggle("entra", y > 0.55 && y < 1.8);
     ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 1.8);
@@ -469,10 +495,11 @@ export async function montarEscena(
       foto.style.opacity = String(fotoVisible);
       foto.style.maskImage = mascara;
       foto.style.setProperty("-webkit-mask-image", mascara);
-      imagen.style.width = `${altoFoto * FOTO.proporcion}px`;
+      imagen.style.width = `${FOTO.ancho * px}px`;
       imagen.style.left = `${fotoX}px`;
-      imagen.style.top = `${fotoY - PARED_ARRIBA * px}px`;
-      imagen.style.transform = `scale(${zoomFoto})`;
+      imagen.style.top = `${fotoY}px`;
+      const cuello = VAIVEN.cuello * px * zoomFoto;
+      imagen.style.transform = `translateY(${cuello}px) rotate(${vaivenFoto}rad) translateY(${-cuello}px) scale(${zoomFoto})`;
     }
     raiz.classList.add("lista");
   }
@@ -516,7 +543,7 @@ export async function montarEscena(
     desmontar() {
       render.setAnimationLoop(null);
       observador.disconnect();
-      for (const elemento of [portada, foto, imagen]) elemento.removeAttribute("style");
+      for (const elemento of [marco, portada, foto, imagen]) elemento.removeAttribute("style");
       barra.classList.remove("sin-boton");
       escena.traverse((objeto) => {
         if (!(objeto instanceof Mesh)) return;

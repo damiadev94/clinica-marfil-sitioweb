@@ -196,6 +196,8 @@ export function crearPared(imagen: HTMLImageElement) {
     mapa: { value: mapa },
     lugar: { value: new Vector4() },
     pantalla: { value: new Vector2(1, 1) },
+    /** Punto de apoyo, en píxeles de pantalla, y ángulo en radianes. */
+    giro: { value: new Vector3() },
     grano: { value: 0 },
   };
   const pared = new Mesh(
@@ -215,6 +217,7 @@ export function crearPared(imagen: HTMLImageElement) {
         uniform sampler2D mapa;
         uniform vec4 lugar;
         uniform vec2 pantalla;
+        uniform vec3 giro;
         uniform float grano;
         varying vec2 enPantalla;
         float azar(vec2 p) {
@@ -223,7 +226,10 @@ export function crearPared(imagen: HTMLImageElement) {
           return fract((q.x + q.y) * q.z);
         }
         void main() {
-          vec2 donde = (enPantalla * pantalla - lugar.xy) / lugar.zw;
+          vec2 punto = enPantalla * pantalla - giro.xy;
+          float c = cos(giro.z), s = sin(giro.z);
+          punto = vec2(c * punto.x + s * punto.y, c * punto.y - s * punto.x) + giro.xy;
+          vec2 donde = (punto - lugar.xy) / lugar.zw;
           vec3 color = texture2D(mapa, vec2(donde.x, 1.0 - donde.y)).rgb;
           float ruido = azar(gl_FragCoord.xy) + azar(gl_FragCoord.xy + 71.7) - 1.0;
           gl_FragColor = vec4(color + ruido * grano, 1.0);

@@ -290,7 +290,7 @@ html.animada .solo-fija {
   width: 100%;
   height: 70svh;
   object-fit: cover;
-  object-position: 46% 46%;
+  object-position: 46% 49%;
 }
 .natural h2 {
   font-size: clamp(44px, 9.1vw, 160px);
@@ -450,6 +450,9 @@ select {
   user-select: none;
   pointer-events: none;
 }
+.animada .portada h1 {
+  max-width: 5.2em;
+}
 .animada .portada.entra {
   pointer-events: auto;
 }
@@ -544,10 +547,9 @@ select {
   max-width: none;
   height: auto;
   /* El centro de la sonrisa: la foto crece desde ahí. */
-  transform-origin: 44.83% 55.73%;
+  transform-origin: 47.81% 57.52%;
   /* Los bordes se pierden en la misma pared, que sigue en el lienzo. */
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 88%, transparent), linear-gradient(transparent, #000 4%);
-  mask-composite: intersect;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 88%, transparent);
 }
 
 /* ---------- versión fija: una escena debajo de la otra ---------- */
@@ -731,6 +733,17 @@ html:not(.animada) .tratamientos b {
     top: auto;
     right: var(--margen);
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px));
+  }
+  /* Una franja detrás de la barra, para que el nombre no quede sobre la frente. */
+  .animada .marco::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: 68px;
+    background: #fff;
+    transform: translateY(calc((var(--franja, 0) - 1) * 100%));
+    pointer-events: none;
   }
   /* El texto va en una hoja que sube y tapa el final de la foto: así el cuerpo no queda cortado. */
   .animada .portada::before {

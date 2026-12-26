@@ -46,4 +46,4 @@ El HTML llega en su **versión fija**, que se lee completa sin JavaScript. Antes
 
 En Vercel no hace falta configurar nada. Con un dominio propio, definir `SITIO_URL` (por ejemplo, `https://ejemplo.com`) para los enlaces de Google y de las vistas previas en redes.
 
-Foto: [nrd, en Unsplash](https://unsplash.com/photos/person-laughing-in-blue-shirt-y3kC_7Qhmjk).
+Foto: [Jake Nackos, en Unsplash](https://unsplash.com/photos/woman-in-white-crew-neck-shirt-smiling-IF9TK5Uy-KI).
