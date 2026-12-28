@@ -22,8 +22,8 @@ export const portada = {
 
 export const duda = {
   pregunta: { antes: "¿Me van a", resalta: "limar", despues: "los dientes?" },
-  respuesta:
-    "Para un blanqueamiento, no. Para carillas, depende, y te lo decimos antes de empezar.",
+  respuestas: ["Para un blanqueamiento, no.", "Para carillas, depende."],
+  remate: "Y te lo decimos antes de empezar.",
 };
 
 export const tratamientos = {
@@ -66,21 +66,29 @@ export const consulta = {
   guia: "Tu evaluación",
   pasos: [
     {
+      imagen: "/img/miramos.webp",
+      video: "/video/miramos.mp4",
       titulo: "Miramos",
       detalle: "Revisamos dientes y encías, y nos contás qué te gustaría cambiar.",
     },
     {
+      imagen: "/img/probamos.webp",
+      video: "/video/probamos.mp4",
       titulo: "Probamos",
       detalle:
         "Si pensás en carillas y tu caso lo permite, te ponemos una prueba para que veas la forma antes de limar nada.",
     },
     {
+      imagen: "/img/decidis.webp",
+      video: "/video/decidis.mp4",
       titulo: "Decidís",
       detalle:
         "Te llevás las opciones por escrito: qué se hace, cuánto se lima y el presupuesto de cada una.",
     },
   ],
   equipo: {
+    imagen: "/img/equipo.webp",
+    video: "/video/equipo.mp4",
     titulo: "Quién te atiende",
     personas: [
       { nombre: "Nombre y apellido", detalle: "Odontología estética, matrícula 00000" },
@@ -113,7 +121,6 @@ export const pie = {
       { nombre: "Sound On", enlace: "https://www.pexels.com/video/extreme-close-up-of-a-smiling-woman-3761533/" },
       { nombre: "Cedric Fauntleroy", enlace: "https://www.pexels.com/@cedric-fauntleroy/" },
       { nombre: "Gustavo Fring", enlace: "https://www.pexels.com/video/cosmetic-dentistry-5889028/" },
-      { nombre: "Shiny Diamond", enlace: "https://www.pexels.com/@shiny-diamond/" },
     ],
   },
 };

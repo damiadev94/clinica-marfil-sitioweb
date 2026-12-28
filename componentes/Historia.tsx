@@ -1,13 +1,28 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import { consulta, duda, natural, portada, tratamientos, turno } from "@/contenido/textos";
 import { LARGO } from "@/escena/guion";
 import { Escena3D } from "./Escena3D";
 import { FormularioTurno } from "./FormularioTurno";
+import { Palabras } from "./Palabras";
+
+/** Una hoja de la consulta: el texto y, al lado, su video. La versión fija muestra solo la foto. */
+function Hoja({ imagen, video, children }: { imagen: string; video: string; children: ReactNode }) {
+  return (
+    <div className="hoja">
+      <div className="paso">{children}</div>
+      <div className="toma">
+        <Image src={imagen} alt="" width={1600} height={900} unoptimized />
+        <video data-video={video} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />
+      </div>
+    </div>
+  );
+}
 
 /**
- * Las seis escenas. En la versión animada van una sobre otra y el scroll muestra la que
- * toca (escena/guion.ts); en la fija, una debajo de otra.
+ * Las ocho escenas. En la versión animada van una sobre otra y el scroll trae la que toca
+ * (escena/guion.ts); en la fija, una debajo de otra. Los `fondo` van aparte de los textos
+ * porque el diente 3D pasa entre los dos.
  */
 export function Historia() {
   return (
@@ -24,8 +39,12 @@ export function Historia() {
         />
         <Escena3D />
 
+        {/* 1. la piedra */}
         <p className="frase">
-          {portada.frase.texto} <em>{portada.frase.resalta}</em>
+          <Palabras>{portada.frase.texto}</Palabras>{" "}
+          <em>
+            <Palabras>{portada.frase.resalta}</Palabras>
+          </em>
         </p>
         <p className="ayuda" aria-hidden="true">
           <svg viewBox="0 0 26 12" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -33,24 +52,75 @@ export function Historia() {
           </svg>
           {portada.ayuda}
         </p>
+
+        {/* 2. la sonrisa */}
         <div className="portada">
           <h1>
-            {portada.titulo.texto} <em>{portada.titulo.resalta}</em>
+            <Palabras>{portada.titulo.texto}</Palabras>{" "}
+            <em>
+              <Palabras>{portada.titulo.resalta}</Palabras>
+            </em>
           </h1>
           <p>{portada.bajada}</p>
           <a className="boton" href="#turno">
             {portada.accion}
           </a>
         </div>
-
-        <div className="duda">
-          <h2>
-            {duda.pregunta.antes} <em>{duda.pregunta.resalta}</em> {duda.pregunta.despues}
-          </h2>
-          <p>{duda.respuesta}</p>
+        <div className="foto">
+          <div className="cuadro">
+            <Image
+              src="/img/sonrisa.webp"
+              alt={natural.imagen}
+              width={3200}
+              height={1800}
+              unoptimized
+              fetchPriority="low"
+            />
+            <video
+              data-video="/video/sonrisa.mp4"
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+          </div>
         </div>
 
-        <div className="caja tratamientos">
+        {/* 3. la duda */}
+        <div className="fondo fondo-duda" />
+        <div className="duda">
+          <h2>
+            <span className="renglon">
+              <Palabras>{duda.pregunta.antes}</Palabras>{" "}
+              <em>
+                <Palabras>{duda.pregunta.resalta}</Palabras>
+              </em>
+            </span>{" "}
+            <span className="renglon">
+              <Palabras>{duda.pregunta.despues}</Palabras>
+            </span>
+          </h2>
+        </div>
+
+        {/* 4. la respuesta */}
+        <div className="respuesta">
+          {duda.respuestas.map((respuesta) => (
+            <p className="grande" key={respuesta}>
+              <Palabras>{respuesta}</Palabras>
+            </p>
+          ))}
+          <p className="remate">{duda.remate}</p>
+        </div>
+
+        {/* 5. cuánto se lima */}
+        <div className="fondo fondo-tratamientos">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="tratamientos">
           <p className="guia">
             <i />
             {tratamientos.guia}
@@ -59,68 +129,62 @@ export function Historia() {
             <div className="paso" key={nombre}>
               <Image className="fija" src={imagen} alt="" width={760} height={670} unoptimized />
               <h2>{nombre}</h2>
-              <b>{respuesta}</b>
+              <b>
+                <Palabras>{respuesta}</Palabras>
+              </b>
               <p>{detalle}</p>
             </div>
           ))}
         </div>
 
-        <div className="foto">
-          <div className="cuadro">
-            <Image
-              src="/img/sonrisa.webp"
-              alt={natural.imagen}
-              width={2592}
-              height={2160}
-              unoptimized
-              fetchPriority="low"
-            />
-            {/* La dirección la pone la escena: la versión fija no lo baja. */}
-            <video muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} />
-          </div>
-        </div>
-        <div className="caja natural">
-          <div className="paso">
-            <h2>
-              {natural.titulo.texto} <em>{natural.titulo.resalta}</em>
-            </h2>
-            {natural.detalles.map((detalle) => (
-              <p key={detalle}>{detalle}</p>
-            ))}
-          </div>
+        {/* 6. natural */}
+        <div className="fondo fondo-natural" />
+        <div className="natural">
+          <h2>
+            <Palabras>{natural.titulo.texto}</Palabras>{" "}
+            <em>
+              <Palabras>{natural.titulo.resalta}</Palabras>
+            </em>
+          </h2>
+          {natural.detalles.map((detalle) => (
+            <p key={detalle}>{detalle}</p>
+          ))}
         </div>
 
-        <div className="caja consulta">
-          <p className="guia">{consulta.guia}</p>
-          {consulta.pasos.map(({ titulo, detalle }) => (
-            <div className="paso" key={titulo}>
+        {/* 7. la consulta */}
+        <div className="consulta">
+          {consulta.pasos.map(({ imagen, video, titulo, detalle }) => (
+            <Hoja imagen={imagen} video={video} key={titulo}>
+              <p className="guia">{consulta.guia}</p>
               <h2>
                 <em>{titulo}</em>
               </h2>
               <p>{detalle}</p>
-            </div>
+            </Hoja>
           ))}
-          <div className="paso">
+          <Hoja imagen={consulta.equipo.imagen} video={consulta.equipo.video}>
             <h2>{consulta.equipo.titulo}</h2>
             <ul className="equipo">
               {consulta.equipo.personas.map(({ nombre, detalle }) => (
                 <li key={detalle}>
-                  <i />
-                  <div>
-                    {nombre}
-                    <span>{detalle}</span>
-                  </div>
+                  {nombre}
+                  <span>{detalle}</span>
                 </li>
               ))}
             </ul>
             <p className="nota">{consulta.equipo.nota}</p>
-          </div>
+          </Hoja>
         </div>
 
-        <div className="caja turno" id="turno">
+        {/* 8. el turno */}
+        <div className="fondo fondo-turno" />
+        <div className="turno" id="turno">
           <div className="paso">
             <h2>
-              {turno.titulo.texto} <em>{turno.titulo.resalta}</em>
+              <Palabras>{turno.titulo.texto}</Palabras>{" "}
+              <em>
+                <Palabras>{turno.titulo.resalta}</Palabras>
+              </em>
             </h2>
             <FormularioTurno />
           </div>

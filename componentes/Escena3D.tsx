@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { alScroll, LARGO, PORTADA, TURNO } from "@/escena/guion";
+import { alScroll, DUDA, LARGO, SONRISA, TURNO } from "@/escena/guion";
 import { bajarRecursos } from "@/escena/recursos";
 import type { Escena } from "@/escena/escena";
 
@@ -66,7 +66,7 @@ export function Escena3D() {
       escena ? escena.irA(pixeles) : scrollTo({ top: pixeles, behavior: "instant" });
     const pantalla = () => seccion.offsetHeight / LARGO;
     const irA = (lugar: number) => saltar(seccion.offsetTop + alScroll(lugar) * pantalla());
-    const irAlTurno = () => irA(TURNO);
+    const irAlTurno = () => irA(TURNO.llegada);
 
     document.addEventListener(
       "click",
@@ -87,7 +87,7 @@ export function Escena3D() {
         if (!raiz.classList.contains("animada")) return;
         const foco = evento.target as Element;
         if (foco.closest(".turno:not(.entra)")) irAlTurno();
-        else if (foco.closest(".portada:not(.entra)")) irA((PORTADA.entra + PORTADA.sale) / 2);
+        else if (foco.closest(".portada:not(.entra)")) irA((SONRISA.aparta[1] + DUDA.sube[0]) / 2);
       },
       { signal },
     );

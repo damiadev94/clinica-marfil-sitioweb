@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { alScroll, LARGO } from "../escena/guion";
+import { alScroll, CONSULTA, DUDA, LARGO, SONRISA, TRATAMIENTOS } from "../escena/guion";
 
 const TITULO = "Mejorá tu sonrisa sin sorpresas";
 const boton = "Pedir turno de evaluación";
@@ -12,7 +12,10 @@ async function sinFallas(page: Page) {
 
 async function pedirTurno(page: Page) {
   const enviados: string[] = [];
-  page.on("request", (pedido) => enviados.push(pedido.url()));
+  // Las fotos del sitio se bajan a medida que uno se acerca: no son datos del formulario.
+  page.on("request", (pedido) => {
+    if (!new URL(pedido.url()).pathname.startsWith("/img/")) enviados.push(pedido.url());
+  });
   await page.getByLabel("Día").selectOption("Jueves");
   await page.getByLabel("Horario").selectOption("Tarde");
   await page.getByRole("button", { name: boton }).click();
@@ -54,13 +57,33 @@ test.describe("con animación", () => {
         (parte) => scrollTo(0, parte * document.querySelector("section")!.offsetHeight),
         alScroll(pantallas) / LARGO,
       );
-    await bajar(3.2);
+    const video = (n: number) => page.locator("video").nth(n).evaluate((elemento: HTMLVideoElement) => elemento.paused);
+    await bajar(DUDA.sube[0] - 0.3);
     await expect(page.locator(".portada")).toHaveClass(/entra/);
     await expect(page.locator(".foto")).toBeVisible(); // la sonrisa, al lado
-    await expect(page.locator(".foto")).toHaveClass(/anda/); // y ahí arranca el video
-    await bajar(8);
-    await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.paused)).toBe(true);
-    await expect(page.locator(".tratamientos .paso.entra")).toContainText("Blanqueamiento");
+    await expect(page.locator(".cuadro")).toHaveClass(/anda/); // y ahí arranca el video
+    await bajar(TRATAMIENTOS.sube[1] + 0.6);
+    await expect.poll(() => video(0)).toBe(true);
+    const nada = page.locator(".tratamientos").getByText("Nada", { exact: true });
+    await expect(nada).toHaveCSS("opacity", "1");
+    await expect(nada).toBeInViewport();
+    await bajar(CONSULTA.hojas[1][1] + 0.2); // la segunda hoja, con su propio video
+    await expect(page.getByRole("heading", { name: "Probamos" })).toBeInViewport();
+    await expect.poll(() => video(2)).toBe(false);
+  });
+
+  test("los textos aparecen, se leen y se van con el scroll", async ({ page }) => {
+    const palabra = page.locator(".duda .palabra", { hasText: "limar" });
+    const opacidadEn = async (lugar: number) => {
+      await page.evaluate(
+        (parte) => scrollTo(0, parte * document.querySelector("section")!.offsetHeight),
+        alScroll(lugar) / LARGO,
+      );
+      return palabra;
+    };
+    await expect(await opacidadEn(SONRISA.aparta[1])).toHaveCSS("opacity", "0");
+    await expect(await opacidadEn(DUDA.pregunta[0] + 0.9)).toHaveCSS("opacity", "1");
+    await expect(await opacidadEn(DUDA.pregunta[1] + 0.2)).toHaveCSS("opacity", "0");
   });
 
   test("la rueda y las flechas mueven la página de a poco, y paran", async ({ page, isMobile }) => {

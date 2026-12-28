@@ -3,44 +3,23 @@
  * empieza antes del cero para no correr todo lo demás.
  */
 export const INICIO = -0.6;
-export const FIN = 20;
+export const FIN = 26;
+
+export type Tramo = [entra: number, sale: number];
 
 /**
  * Cuántas pantallas de scroll se lleva cada parte: [hasta qué momento, pantallas].
- * Lo que mueve mucho se estira y lo que está casi quieto se acorta, para que cada giro de
- * la rueda cambie algo parecido.
+ * La piedra se estira donde se mueve mucho. Después de la sonrisa, un momento es una pantalla.
  */
+const LIBRE = 3.15;
 const RECORRIDO: [hasta: number, pantallas: number][] = [
   [0.72, 1.35], // el pulido
   [1.4, 1], // la piedra se quiebra
   [1.82, 0.5],
   [2.34, 1.25], // el diente viaja a la sonrisa
   [2.54, 0.1],
-  [3.15, 1.1],
-  [3.8, 0.9], // el video
-  [4.03, 0.35],
-  [4.14, 0.06],
-  [4.36, 0.7], // la foto se cierra sobre el diente
-  [4.5, 0.1],
-  [5.6, 1.5], // hacia el esmalte
-  [6.8, 1.5], // la duda
-  [7.7, 1.4],
-  [8.4, 0.6], // blanqueamiento
-  [9, 1], // resina
-  [9.45, 0.35],
-  [10.2, 1.25], // porcelana
-  [10.35, 0.1],
-  [11.5, 1.6], // se arma la fila
-  [13.45, 1],
-  [13.9, 0.3],
-  [15.15, 1.7], // Miramos
-  [15.4, 0.2],
-  [16, 1.2], // Probamos
-  [16.4, 0.3],
-  [16.9, 1], // Decidís
-  [17.95, 1.1], // quién atiende
-  [18.5, 0.8], // turno
-  [20, 1.3], // la última pantalla es la página que sigue de largo
+  [LIBRE, 1.1],
+  [FIN, FIN - LIBRE],
 ];
 
 /** Alto total del recorrido, en pantallas. */
@@ -60,6 +39,8 @@ const recorrer = (valor: number, deScroll: boolean) => {
 /** De pantallas de scroll a momento de la escena, y al revés. */
 export const alLugar = (scroll: number) => recorrer(Math.max(0, scroll), true);
 export const alScroll = (momento: number) => recorrer(Math.max(INICIO, momento), false);
+
+// ---------- 1. la piedra
 
 /** El pulido, en tres pasadas. Cada una pide menos scroll que la anterior: la piedra se va soltando. */
 export const PASADAS: Tramo[] = [
@@ -83,50 +64,82 @@ export const QUIEBRES: [cuando: number, sacado: number][] = [
 /** La frase entra con la piedra ya abriéndose. */
 export const FRASE: Tramo = [1.0, 1.95];
 
-/**
- * Una deriva leve y pareja de la mirada, para que las pausas no queden muertas:
- * [momento, hacia qué lado]. Cambia de sentido en medio de un movimiento, donde no se nota.
- */
-export const DERIVA: [momento: number, lado: number][] = [
-  [4.6, 0],
-  [5.2, 1],
-  [7.1, -1],
-  [8.65, 1],
-  [10.9, -1],
-  [14.4, 1],
-  [16.65, -1],
-  [18.2, 1],
-  [20, -1],
-];
+// ---------- 2 a 8. cada escena entra de una forma distinta
 
-/** Cuándo está el título de la portada, junto al video. */
-export const PORTADA = { entra: 2.95, sale: 4.0 };
-
-/** Cuándo corre el video. Afuera de ese tramo se ve quieto su primer cuadro, con el diente en su lugar. */
-export const VIDEO = { arranca: 2.85, para: 4.0 };
-
-/** Adónde llevan los botones de «Pedir turno». */
-export const TURNO = 18.7;
-
-export const DUDA = { entra: 5.6, responde: 6.05, sale: 6.75 };
-
-export type Tramo = [entra: number, sale: number];
-
-/** Un tramo por cada paso, en el orden en que están en la página. */
-export const PASOS: Record<string, Tramo[]> = {
-  tratamientos: [
-    [7.45, 8.5],
-    [8.5, 9.5],
-    [9.5, 10.42],
-  ],
-  natural: [
-    [11.0, 13.5],
-  ],
-  consulta: [
-    [14.52, 15.45],
-    [15.45, 16.4],
-    [16.4, 17.25],
-    [17.25, 18.1],
-  ],
-  turno: [[18.3, Infinity]],
+/** El diente viaja a la foto, la foto se abre a pantalla completa y después deja lugar al título. */
+export const SONRISA = {
+  viaja: [1.85, 2.6] as Tramo,
+  abre: [2.58, 3.2] as Tramo,
+  /** Desde acá la foto tapa la pantalla y el 3D no se dibuja. */
+  tapa: 2.66,
+  aparta: [3.35, 4.1] as Tramo,
+  titulo: [3.7, 5.55] as Tramo,
 };
+
+/** El fondo oscuro sube, el diente baja desde arriba y la cámara lo atraviesa. */
+export const DUDA = {
+  sube: [4.85, 5.75] as Tramo,
+  baja: [5.3, 6.25] as Tramo,
+  /** El diente gira y se va llenando de luz. */
+  aclara: [5.6, 7.2] as Tramo,
+  pregunta: [5.6, 7.35] as Tramo,
+  atraviesa: [7.1, 8.05] as Tramo,
+};
+
+/** Se sale al blanco, y las dos respuestas llegan de lados opuestos. */
+export const RESPUESTA = {
+  blanco: [7.8, 8.02] as Tramo,
+  textos: [7.85, 9.95] as Tramo,
+};
+
+/** Suben, y después pasan de costado. Cuanto más se toca el diente, más violeta es el fondo. */
+export const TRATAMIENTOS = {
+  sube: [9.45, 10.35] as Tramo,
+  pasa: [
+    [11.35, 12.15],
+    [13.15, 13.95],
+  ] as Tramo[],
+  textos: [
+    [9.95, 11.85],
+    [11.75, 13.65],
+    [13.55, 15.5],
+  ] as Tramo[],
+  resina: [11.85, 12.85] as Tramo,
+  porcelana: [13.65, 14.75] as Tramo,
+};
+
+/** Baja desde arriba; la fila pasa de lado y al final la cámara se aleja para verla entera. */
+export const NATURAL = {
+  baja: [14.95, 15.85] as Tramo,
+  pasa: [15.75, 17.3] as Tramo,
+  aleja: [16.95, 17.85] as Tramo,
+  textos: [15.6, 18.55] as Tramo,
+};
+
+/** Oscuro otra vez: las hojas suben una sobre otra. */
+export const CONSULTA = {
+  sube: [18.05, 18.95] as Tramo,
+  /** Cuándo sube cada hoja; la primera viene con el fondo. */
+  hojas: [
+    [18.05, 18.95],
+    [19.4, 20.2],
+    [20.65, 21.45],
+    [21.9, 22.7],
+  ] as Tramo[],
+};
+
+/** Vuelve el blanco, y el diente baja y se apoya. */
+export const TURNO = {
+  sube: [23.3, 24.2] as Tramo,
+  baja: [23.95, 24.75] as Tramo,
+  textos: [24.1, Infinity] as Tramo,
+  /** Adónde llevan los botones de «Pedir turno». */
+  llegada: 25,
+};
+
+/** Cuándo la barra de arriba queda sobre un fondo oscuro. */
+export const OSCUROS: Tramo[] = [
+  [5.68, 7.6],
+  [13.6, 15.25],
+  [18.9, 24.1],
+];
