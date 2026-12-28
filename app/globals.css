@@ -14,6 +14,18 @@
   --tinta: #14161f;
   --tinta-suave: #565b69;
   --violeta: #6f5ff0;
+  /*
+    Un color pleno por sección, sin degradados: cada una se distingue de la anterior y el
+    blanco del diente resalta en todas. Las dudas van en oscuro y nunca en negro.
+  */
+  --coral: #ff8570; /* 1, 2 y 8. El mismo que CORAL, en escena/estudio.ts. */
+  --azul: #1b23b0; /* 3. primera duda */
+  --arena: #ead9b8; /* 4. nada */
+  --lila: #b5a8ff; /* 4. poco */
+  --violeta-pleno: #4a2be0; /* 4. una capa */
+  --petroleo: #07483f; /* 5. segunda duda */
+  --menta: #7fe0c0; /* 5. su respuesta */
+  --borravino: #8a1140; /* 6. tercera duda */
   --margen: max(20px, 4vw);
   --llegada: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* La curva del diente: arriba apenas redondeada, abajo más. */
@@ -158,15 +170,15 @@ html.animada .solo-fija {
   width: 100%;
   height: 100svh;
   object-fit: cover;
-  object-position: 60% 50%;
+  object-position: 82% 50%;
 }
 .portada {
   z-index: 2;
   width: 60%;
 }
 .portada h1 {
-  font-size: clamp(38px, 6.9vw, 124px);
-  line-height: 0.92;
+  font-size: clamp(44px, 9.2vw, 168px);
+  line-height: 0.94;
 }
 .portada h1 em {
   display: block;
@@ -175,29 +187,19 @@ html.animada .solo-fija {
 }
 .portada p {
   max-width: 38ch;
-  margin: 30px 0 26px;
-  font-size: clamp(17px, 1.35vw, 20px);
+  margin: 40px 0 26px;
+  font-size: clamp(18px, 1.75vw, 27px);
+  line-height: 1.4;
 }
-.frase {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: var(--margen);
-  width: 26%;
-  translate: 0 -50%;
-  font-size: clamp(30px, 4.2vw, 72px);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 0.95;
-}
-.frase em {
-  display: block;
+.frase h2 {
+  font-size: clamp(44px, 9vw, 164px);
+  line-height: 0.96;
 }
 .ayuda {
   position: absolute;
   z-index: 2;
   bottom: 22px;
-  left: 50%;
+  left: 74%;
   translate: -50% 0;
   display: flex;
   gap: 10px;
@@ -213,37 +215,38 @@ html.animada .solo-fija {
   height: 12px;
 }
 
-/* 2. la duda */
-.duda {
-  display: grid;
-  padding-inline: var(--margen);
-}
-.duda h2 {
-  font-size: clamp(56px, 12.4vw, 220px);
+/* 3, 5 y 6. las tres dudas */
+:is(.duda, .notar) h2,
+.precio {
+  font-size: clamp(48px, 12.6vw, 230px);
   letter-spacing: -0.06em;
-  line-height: 0.88;
+  line-height: 1;
 }
-.duda em,
-.turno em {
+.notar h2 {
+  font-size: clamp(64px, 19vw, 350px);
+  line-height: 0.96;
+}
+.renglon {
+  display: block;
+}
+:is(.duda, .notar, .precio, .turno) em {
   line-height: 0;
 }
-.duda p {
-  justify-self: end;
-  max-width: 24ch;
-  margin-top: clamp(20px, 3vw, 40px);
-  margin-right: 4vw;
-  font-size: clamp(22px, 2.4vw, 36px);
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+
+.precio {
+  font-size: clamp(48px, 17vw, 310px);
 }
 
-/* 3 a 6. cada caja tiene pasos */
-.caja {
-  z-index: 2;
-  display: grid;
+/* 3. la respuesta */
+.respuesta p {
+  font-size: clamp(50px, 16.5vw, 310px);
+  font-weight: 500;
+  letter-spacing: -0.065em;
+  line-height: 0.94;
 }
+
+/* 4. tratamientos: la respuesta es lo más grande */
 .guia {
-  grid-row: 1;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -254,32 +257,27 @@ html.animada .solo-fija {
   border-radius: 50%;
   background: var(--violeta);
 }
-.paso p {
-  max-width: 38ch;
+.paso p,
+.natural p {
+  max-width: 30ch;
   margin-top: 12px;
-  font-size: clamp(17px, 1.35vw, 20px);
+  font-size: clamp(19px, 1.9vw, 30px);
+  line-height: 1.38;
 }
-
-/* 3. tratamientos: la respuesta es lo más grande */
 .tratamientos h2 {
-  font-size: clamp(20px, 1.9vw, 30px);
+  font-size: clamp(22px, 2.3vw, 36px);
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 .tratamientos b {
   display: block;
-  margin: 14px 0 0 -0.05em;
-  font-size: clamp(56px, 9.5vw, 166px);
+  margin: 10px 0 0 -0.05em;
   font-weight: 500;
   letter-spacing: -0.06em;
-  line-height: 0.86;
-  text-wrap: balance;
-}
-.tratamientos .paso p {
-  margin-top: 28px;
+  line-height: 0.92;
 }
 
-/* 4. natural */
+/* 2. la foto */
 .foto {
   position: relative;
   overflow: hidden;
@@ -290,68 +288,91 @@ html.animada .solo-fija {
   width: 100%;
   height: 70svh;
   object-fit: cover;
-  object-position: 50% 56%;
+  object-position: 54% 56%;
 }
-.foto video {
+:is(.foto, .toma) video {
   display: none;
 }
+
+/* 5. natural */
 .natural h2 {
-  font-size: clamp(44px, 9.1vw, 160px);
-  line-height: 0.95;
-}
-.natural .paso p {
-  margin-top: 26px;
+  font-size: clamp(48px, 11.6vw, 212px);
 }
 
-/* 5. la consulta */
-.consulta h2 {
-  margin-left: -0.04em;
-  font-size: clamp(56px, 10.2vw, 176px);
-  line-height: 0.95;
+/* 6. la consulta: hojas de papel con un video al lado */
+.hoja {
+  overflow: hidden;
+  background: #fff;
+  color: var(--tinta);
 }
-.consulta .paso:last-child h2 {
-  font-size: clamp(40px, 6vw, 104px);
+.toma {
+  position: relative;
+  overflow: hidden;
 }
-.consulta .paso p {
-  font-size: clamp(17px, 1.5vw, 22px);
+.toma :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.consulta .paso h2 + p {
-  margin-top: 26px;
+.hoja .paso {
+  align-self: center;
+  padding: clamp(18px, 3vw, 52px);
 }
-.equipo {
-  display: grid;
-  gap: 14px;
-  margin: 20px 0 0;
-  padding: 0;
-  font-size: 17px;
-  line-height: 1.35;
-  list-style: none;
+h3 {
+  margin: 0;
+  font-weight: 500;
 }
-.equipo li {
-  display: flex;
-  gap: 14px;
-  align-items: center;
+.hoja h3 {
+  font-size: clamp(48px, 8.4vw, 150px);
+  line-height: 1.1;
 }
-.equipo i {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 38% 38% 50% 50% / 30% 30% 62% 62%;
-  background: linear-gradient(#fff, #e6dccb);
+
+/* 7. la hoja que te llevás */
+.escrito {
+  background: #fff;
 }
-.equipo span {
+.escrito h2 {
+  font-size: clamp(48px, 8.6vw, 156px);
+  line-height: 0.98;
+}
+.escrito h2 em {
   display: block;
+}
+.escrito dl {
+  margin: 0;
+}
+.escrito dl > div {
+  position: relative;
+  padding-block: clamp(10px, 1.6vh, 20px);
+}
+.escrito dl > div::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--tinta);
+  transform: scaleX(var(--raya, 1));
+  transform-origin: 0 50%;
+}
+.escrito dt {
+  font-size: clamp(16px, 1.3vw, 20px);
+}
+.escrito dd {
+  margin: 0;
+  font-size: clamp(30px, 4.2vw, 76px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.escrito .nota {
+  margin-top: 16px;
   color: var(--tinta-suave);
 }
-.caja .paso .nota {
-  font-size: 15px;
-  color: var(--tinta-suave);
-}
-
-/* 6. el turno */
+/* 8. el turno */
 .turno h2 {
-  font-size: clamp(38px, 5.8vw, 104px);
-  line-height: 0.92;
+  font-size: clamp(42px, 8vw, 146px);
 }
 form {
   display: grid;
@@ -386,6 +407,9 @@ select {
   font: inherit;
   font-size: 17px;
 }
+.turno .paso [role="status"] {
+  max-width: none;
+}
 .turno .paso .confirmacion {
   margin-top: 24px;
   padding: 18px 20px;
@@ -406,8 +430,8 @@ select {
 /* ---------- versión animada: todo comparte una pantalla ---------- */
 
 .animada .historia {
-  /* 20 pantallas: el mismo número que LARGO en escena/guion.ts. */
-  height: 2000vh;
+  /* LARGO, en escena/guion.ts. */
+  height: calc(var(--largo) * 100vh);
 }
 .animada .marco {
   position: sticky;
@@ -444,85 +468,259 @@ select {
   }
 }
 
-.animada :is(.portada, .duda, .caja) {
-  position: absolute;
+/*
+  Capas, de atrás para adelante. El lienzo del 3D cambia de capa según la escena
+  (escena/escena.ts): siempre entre el fondo y el texto de la que toca.
+    1 lienzo con la piedra   2 portada, foto y su frase   3 fondo de la duda   5 lienzo   6 duda
+    7 respuesta y fondo de tratamientos   8 lienzo   9 tratamientos
+    10 segunda duda y fondo de natural    11 lienzo  12 natural
+    13 consulta y hoja escrita            14 fondo del turno   15 lienzo   16 turno
+  A igual capa, tapa la que viene después en la página.
+*/
+.animada .barra {
+  z-index: 20;
+  transition: color 0.25s;
 }
-.animada .portada {
-  top: clamp(92px, 13vh, 150px);
-  left: var(--margen);
-  user-select: none;
-  pointer-events: none;
-}
-.animada .portada h1 {
-  max-width: 5.2em;
-}
-.animada .portada.entra {
-  pointer-events: auto;
-}
-.animada .portada > * {
-  opacity: 0;
-  transform: translateY(28px);
+.animada .barra .boton {
   transition:
-    opacity 0.5s,
-    transform 0.7s var(--llegada);
+    border-radius 0.35s,
+    background 0.25s,
+    color 0.25s;
 }
-.animada .portada.entra > * {
-  opacity: 1;
-  transform: none;
+.animada .barra.sobre-oscuro {
+  color: #fff;
 }
-.animada .portada.entra > :nth-child(2) {
-  transition-delay: 0.12s;
+.animada .barra.sobre-oscuro .boton {
+  background: #fff;
+  color: var(--tinta);
 }
-.animada .portada.entra > :nth-child(3) {
-  transition-delay: 0.24s;
+.animada .marco {
+  background: var(--coral);
 }
-.animada .duda {
-  z-index: 2;
-  inset: 0;
-  place-content: center;
-  pointer-events: none;
+.palabra {
+  display: inline-block;
 }
-.animada .caja {
-  top: clamp(104px, 16vh, 170px);
-  left: var(--margen);
-  width: 56%;
-}
-.animada .natural {
-  top: clamp(92px, 12vh, 130px);
-  width: calc(100% - 2 * var(--margen));
-}
-.animada .caja .paso {
-  grid-area: 2 / 1;
-}
-.animada .natural .paso {
-  grid-area: 1 / 1;
-}
-.animada .guia {
-  margin-bottom: 26px;
-}
-.animada .consulta .guia {
-  margin-bottom: 10px;
+.animada .palabra {
+  will-change: transform, opacity;
 }
 
-/* Los textos salen rápido y entran despacio, sin cruzarse. */
-.animada :is(.frase, .ayuda, .duda > *, .paso, .guia) {
-  opacity: 0;
-  transform: translateY(22px);
+.animada .fondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  will-change: transform;
+}
+.animada .fondo-duda {
+  z-index: 3;
+  background: var(--azul);
+}
+.animada .fondo-tratamientos {
+  z-index: 7;
+}
+.fondo-tratamientos i {
+  position: absolute;
+  /* Un píxel de más, para que no se vea una línea entre dos colores. */
+  inset: 0 -1px 0 0;
+  background: var(--arena);
+}
+.fondo-tratamientos i:nth-child(2) {
+  background: var(--lila);
+}
+.fondo-tratamientos i:nth-child(3) {
+  background: var(--violeta-pleno);
+}
+.animada .fondo-natural {
+  z-index: 10;
+  background: var(--menta);
+}
+.animada .fondo-turno {
+  z-index: 14;
+  background: var(--coral);
+}
+
+.animada :is(.portada, .frase, .duda, .respuesta, .tratamientos, .notar, .natural, .consulta, .escrito, .turno) {
+  position: absolute;
   pointer-events: none;
-  transition:
-    opacity 0.16s,
-    transform 0s 0.16s;
 }
-.animada
-  :is(.frase.entra, .ayuda.entra, .duda.entra > h2, .duda.entra.responde > p, .paso.entra, .caja.entra .guia) {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.4s 0.16s,
-    transform 0.7s 0.16s var(--llegada);
+.animada .portada {
+  z-index: 2;
+  top: 53%;
+  left: var(--margen);
+  width: 50%;
+  translate: 0 -50%;
+  user-select: none;
 }
+.animada .frase {
+  z-index: 2;
+  top: 53%;
+  left: var(--margen);
+  width: calc(42% - var(--margen) - 12px);
+  translate: 0 -50%;
+}
+.animada .portada.entra,
 .animada .turno .paso.entra {
   pointer-events: auto;
+}
+.animada .duda {
+  z-index: 6;
+  inset: 50% 0 auto;
+  color: #fff;
+  text-align: center;
+}
+.animada .respuesta {
+  z-index: 7;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding-inline: var(--margen);
+  visibility: hidden;
+  background: #fff;
+}
+.animada .notar {
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding-inline: var(--margen);
+  visibility: hidden;
+  background: var(--petroleo);
+  color: #fff;
+}
+.animada .notar .renglon:last-child {
+  text-align: right;
+}
+
+.animada .tratamientos {
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+}
+.animada .tratamientos.sobre-oscuro {
+  color: #fff;
+}
+.animada .tratamientos.sobre-oscuro .guia i {
+  background: var(--lila);
+}
+.animada .tratamientos .guia {
+  position: absolute;
+  z-index: 1;
+  bottom: 28px;
+  left: var(--margen);
+}
+.animada .tratamientos .paso {
+  position: absolute;
+  top: 12%;
+  bottom: 13%;
+  left: 0;
+  width: 100%;
+  padding-inline: var(--margen);
+}
+.animada .tratamientos .paso > p {
+  position: absolute;
+  bottom: 0;
+}
+.animada .tratamientos b {
+  font-size: clamp(56px, 23vw, 420px);
+}
+.animada .tratamientos .paso:nth-of-type(2) {
+  padding-left: 46%;
+}
+.animada .tratamientos .paso:nth-of-type(2) b {
+  max-width: 3em;
+  font-size: clamp(50px, 14.5vw, 260px);
+  line-height: 0.86;
+}
+.animada .tratamientos .paso:nth-of-type(3) b {
+  font-size: clamp(50px, 15.4vw, 280px);
+}
+.animada .tratamientos .paso:nth-of-type(3) > p {
+  right: var(--margen);
+}
+
+.animada .natural {
+  z-index: 12;
+  top: 12%;
+  right: var(--margen);
+  left: var(--margen);
+}
+.animada .natural h2 {
+  white-space: nowrap;
+}
+.natural p {
+  margin-top: clamp(26px, 3.4vw, 60px);
+}
+.animada .natural p {
+  max-width: 62ch;
+}
+
+.animada .consulta {
+  z-index: 13;
+  inset: 0;
+  visibility: hidden;
+  overflow: hidden;
+  background: var(--borravino);
+  color: #fff;
+  will-change: transform;
+}
+.animada .precio {
+  position: absolute;
+  inset: 53% var(--margen) auto;
+  translate: 0 -50%;
+}
+.animada .hoja {
+  position: absolute;
+  inset: 13% 4vw 7%;
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  border-radius: 26px 26px 44px 44px;
+  box-shadow: 0 -12px 40px rgb(40 0 18 / 0.25);
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+/* La foto cambia de lado de una hoja a la otra. */
+.animada .hoja:nth-of-type(even) {
+  grid-template-columns: 1fr 46%;
+}
+.animada .hoja:nth-of-type(even) .toma {
+  order: -1;
+}
+
+.animada .escrito {
+  z-index: 13;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+  align-items: center;
+  padding: 80px var(--margen) 32px;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.animada .turno {
+  z-index: 16;
+  inset: auto var(--margen) max(6vh, 34px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+/* La opacidad y el lugar de cada texto los pone la escena, según el scroll (escena/textos.ts). */
+.animada :is(.palabra, .portada > :not(h1), .guia, .paso > :not(:has(.palabra)), .natural > p, .escrito :is(dt, dd, .nota), .ayuda) {
+  opacity: 0;
+}
+.animada .ayuda {
+  pointer-events: none;
+}
+.animada .ayuda {
+  transition: opacity 0.3s;
+}
+.animada:not(.lista) .portada :is(.palabra, p, .boton) {
+  opacity: 1;
+}
+.animada .ayuda.entra {
+  opacity: 1;
 }
 .ayuda.entra svg {
   animation: vaiven 1.8s ease-in-out infinite;
@@ -540,7 +738,9 @@ select {
 /* Su lugar, su tamaño y su acercamiento los pone la escena. */
 .animada .foto {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
+  top: 0;
+  left: 0;
   visibility: hidden;
   background: none;
   pointer-events: none;
@@ -550,7 +750,7 @@ select {
   top: 0;
   left: 0;
   /* El centro del diente que seguimos: la foto crece desde ahí. */
-  transform-origin: 48.38% 57.59%;
+  transform-origin: 49.95% 57.59%;
 }
 .animada .foto :is(img, video) {
   position: absolute;
@@ -559,12 +759,12 @@ select {
   height: 100%;
   object-fit: fill;
 }
-.animada .foto video {
+.animada :is(.foto, .toma) video {
   display: block;
   opacity: 0;
   transition: opacity 0.2s;
 }
-.animada .foto.anda video {
+.animada .anda video {
   opacity: 1;
 }
 
@@ -573,11 +773,14 @@ select {
 html:not(.animada) {
   scroll-padding-top: 68px;
 }
-html:not(.animada) :is(canvas, .frase, .ayuda) {
+html:not(.animada) :is(canvas, .ayuda) {
   display: none;
 }
 html:not(.animada) .barra {
   background: color-mix(in srgb, var(--fondo) 92%, transparent);
+}
+html:not(.animada) .portada h1 {
+  font-size: clamp(44px, 7vw, 124px);
 }
 html:not(.animada) .portada {
   position: relative;
@@ -585,46 +788,87 @@ html:not(.animada) .portada {
   margin-left: var(--margen);
   padding-top: clamp(104px, 22vh, 260px);
 }
+html:not(.animada) .fondo {
+  display: none;
+}
+html:not(.animada) :is(.frase, .duda, .respuesta, .tratamientos .paso, .notar, .natural, .consulta, .escrito, .turno) {
+  padding: clamp(56px, 11vh, 120px) var(--margen);
+}
+html:not(.animada) :is(.marco, .frase, .turno) {
+  background: var(--coral);
+}
+html:not(.animada) :is(.duda, .notar, .consulta) {
+  color: #fff;
+}
+html:not(.animada) .escrito dl {
+  margin-top: 40px;
+}
 html:not(.animada) .duda {
-  place-content: center start;
-  padding-block: 18vh;
-  background: #f7f8fa;
+  background: var(--azul);
 }
-html:not(.animada) .caja {
-  gap: 72px;
-  padding: 12vh var(--margen);
+html:not(.animada) .notar {
+  background: var(--petroleo);
 }
-html:not(.animada) .natural {
-  gap: 0;
+html:not(.animada) .respuesta {
+  background: #fff;
+}
+html:not(.animada) .tratamientos > .guia {
+  padding: 28px var(--margen);
+}
+html:not(.animada) .tratamientos .paso b {
+  font-size: clamp(56px, 8.4vw, 150px);
+}
+html:not(.animada) .tratamientos {
+  background: var(--arena);
+}
+html:not(.animada) .tratamientos .paso {
+  background: var(--arena);
+}
+html:not(.animada) .tratamientos .paso:nth-of-type(2) {
+  background: var(--lila);
+}
+html:not(.animada) .tratamientos .paso:nth-of-type(3) {
+  background: var(--violeta-pleno);
+  color: #fff;
 }
 html:not(.animada) .paso .fija {
   width: 100%;
   height: auto;
+  border-radius: 24px;
 }
 html:not(.animada) .tratamientos b {
   font-size: clamp(44px, 6vw, 90px);
 }
-
+html:not(.animada) .natural {
+  background: var(--menta);
+}
+html:not(.animada) .consulta {
+  background: var(--borravino);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 24px;
+}
+html:not(.animada) .precio {
+  grid-column: 1 / -1;
+}
+html:not(.animada) .hoja {
+  border-radius: 24px 24px 40px 40px;
+  color: var(--tinta);
+}
+html:not(.animada) .toma {
+  aspect-ratio: 16 / 9;
+}
 /* ---------- pantallas ---------- */
 
-@media (min-width: 820px) and (min-aspect-ratio: 1/1) {
-  .animada .natural h2 {
-    white-space: nowrap;
+@media (min-width: 820px) and (min-aspect-ratio: 1/1), (min-aspect-ratio: 5/4) {
+  .animada .turno form {
+    grid-template-columns: repeat(3, 1fr) auto;
+    align-items: end;
+    max-width: none;
+    text-align: left;
   }
-  .animada .natural em {
-    line-height: 0;
-  }
-  .natural .paso {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    column-gap: 4vw;
-  }
-  .natural h2 {
-    grid-column: 1 / -1;
-  }
-  /* La letra caligráfica baja más que el título. */
-  .natural .paso p {
-    margin-top: 48px;
+  .animada .turno form :is(label, .boton) {
+    grid-column: auto;
   }
   html:not(.animada) .tratamientos .paso {
     display: grid;
@@ -634,14 +878,10 @@ html:not(.animada) .tratamientos b {
   html:not(.animada) .paso .fija {
     grid-area: 1 / 2 / 5 / 3;
   }
-  html:not(.animada) .consulta h2,
-  html:not(.animada) .consulta .paso:last-child h2 {
-    font-size: clamp(44px, 5.6vw, 92px);
-  }
 }
 
 /* vertical */
-@media (max-width: 819px), (max-aspect-ratio: 1/1) {
+@media (max-width: 819px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 1/1) {
   .marca {
     font-size: 21px;
   }
@@ -656,81 +896,123 @@ html:not(.animada) .tratamientos b {
     width: auto;
   }
   .portada h1 {
-    font-size: 11.6vw;
+    font-size: 15.4vw;
   }
   .portada p {
     max-width: 44ch;
     margin: 16px 0 18px;
   }
-  .frase {
-    top: auto;
-    right: var(--margen);
-    bottom: 84px;
-    width: auto;
-    translate: none;
-    font-size: clamp(28px, 9.4vw, 64px);
-  }
-  .frase em {
-    display: inline;
-  }
   .ayuda {
-    bottom: max(22px, env(safe-area-inset-bottom));
+    display: none;
   }
 
-  .duda h2 {
-    font-size: 18.5vw;
-    line-height: 0.9;
+  .animada .duda {
+    top: 58%;
   }
-  .duda p {
-    justify-self: start;
-    margin-right: 0;
+  .duda h2 {
+    font-size: clamp(44px, 15.2vw, 140px);
+  }
+  .precio {
+    font-size: clamp(46px, 18vw, 170px);
+  }
+  .animada .precio .renglon {
+    margin-bottom: 0.06em;
+  }
+  .notar h2 {
+    font-size: clamp(56px, 22vw, 200px);
+  }
+  .respuesta p {
+    font-size: clamp(44px, 17.4vw, 160px);
+  }
+  .frase h2 {
+    font-size: clamp(44px, 17.6vw, 160px);
+  }
+  .animada .frase {
+    top: auto;
+    right: var(--margen);
+    bottom: max(30px, calc(env(safe-area-inset-bottom) + 16px));
+    width: auto;
+    translate: none;
   }
 
   .guia {
     font-size: 16px;
   }
-  .animada .guia {
-    margin-bottom: 14px;
+  .animada .tratamientos .guia {
+    top: 84px;
+    bottom: auto;
   }
-  .paso p,
-  .tratamientos .paso p {
+  .animada .tratamientos .paso,
+  .animada .tratamientos .paso:nth-of-type(2) {
+    top: 122px;
+    bottom: auto;
+    padding-left: var(--margen);
+  }
+  .animada .tratamientos .paso > p {
+    position: static;
     margin-top: 12px;
   }
-  .tratamientos b {
+  .animada .tratamientos b {
     margin-top: 4px;
-    font-size: clamp(48px, 16.5vw, 120px);
+    font-size: 40vw;
+  }
+  .animada .tratamientos .paso:nth-of-type(2) b {
+    font-size: 24vw;
+  }
+  .animada .tratamientos .paso:nth-of-type(3) b {
+    max-width: 4.4em;
+    font-size: 22vw;
+  }
+  .animada .natural {
+    top: 84px;
+  }
+  .animada .natural h2 {
+    white-space: normal;
   }
   .natural h2 {
-    font-size: clamp(38px, 13.6vw, 110px);
-    line-height: 0.92;
+    font-size: clamp(48px, 21vw, 190px);
+    line-height: 0.95;
   }
   .natural em {
     display: block;
+    font-size: 0.72em;
     line-height: var(--letra-alto-vertical, inherit);
   }
-  .natural .paso p,
-  .consulta .paso h2 + p {
-    margin-top: 14px;
+
+  .animada .hoja,
+  .animada .hoja:nth-of-type(even) {
+    inset: 86px 12px 26px;
+    grid-template: 1fr auto / 1fr;
   }
-  .consulta h2 {
-    font-size: clamp(56px, 19vw, 150px);
+  .animada .hoja .toma {
+    order: -1;
   }
-  .consulta .paso:last-child h2 {
-    font-size: clamp(34px, 10.5vw, 80px);
+  .hoja h3 {
+    font-size: clamp(48px, 17.5vw, 130px);
   }
-  .equipo {
-    gap: 10px;
-    margin-top: 14px;
+  .hoja .paso {
+    min-height: 260px;
   }
-  .equipo i {
-    width: 44px;
-    height: 44px;
+  .animada .escrito {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-content: center;
   }
-  .caja .paso .nota {
-    margin-top: 8px;
+  .escrito h2 {
+    font-size: clamp(42px, 14.6vw, 130px);
+  }
+  .escrito dd {
+    font-size: clamp(26px, 8.4vw, 60px);
+  }
+  .escrito dl > div {
+    padding-block: 7px;
+  }
+  .animada .turno {
+    display: block;
+    text-align: left;
   }
   .turno h2 {
-    font-size: clamp(31px, 9.6vw, 76px);
+    font-size: clamp(38px, 13.6vw, 120px);
   }
   form {
     gap: 10px;
@@ -749,38 +1031,12 @@ html:not(.animada) .tratamientos b {
     top: auto;
     right: var(--margen);
     bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px));
-  }
-  /* Una franja detrás de la barra, para que el nombre no quede sobre la frente. */
-  .animada .marco::after {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    inset: 0 0 auto;
-    height: 68px;
-    background: #fff;
-    transform: translateY(calc((var(--franja, 0) - 1) * 100%));
-    pointer-events: none;
-  }
-  /* El texto va en una hoja que sube y tapa el final de la foto: así el cuerpo no queda cortado. */
-  .animada .portada::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -26px calc(var(--margen) * -1) -100px;
-    border-radius: 28px 28px 0 0;
-    background: #fff;
-    transform: translateY(calc(var(--hoja, 1) * 100%));
-  }
-  .animada .caja {
-    top: auto;
-    right: var(--margen);
-    bottom: max(34px, calc(env(safe-area-inset-bottom) + 18px));
     width: auto;
+    translate: none;
   }
-
   html:not(.animada) .fija-portada {
     height: 56svh;
-    object-position: 88% 50%;
+    object-position: 84% 50%;
   }
   html:not(.animada) .portada {
     min-height: 0;
@@ -796,9 +1052,9 @@ html:not(.animada) .tratamientos b {
 }
 
 /* baja */
-@media (max-width: 819px) and (max-height: 680px) {
+@media (max-width: 819px) and (max-height: 680px) and (max-aspect-ratio: 5/4) {
   .portada h1 {
-    font-size: 10.4vw;
+    font-size: 14vw;
   }
   .portada p {
     margin-bottom: 14px;
@@ -808,62 +1064,102 @@ html:not(.animada) .tratamientos b {
   .marco .boton {
     padding-block: 11px;
   }
-  .frase {
-    bottom: 74px;
-  }
-  .duda h2 {
-    font-size: 17vw;
-  }
-  .animada .tratamientos .guia {
-    margin-bottom: 8px;
-  }
-  .paso p {
+  .paso p,
+  .natural p {
     font-size: 16px;
     line-height: 1.4;
   }
-  .tratamientos b {
-    font-size: 15vw;
+  .hoja .paso {
+    min-height: 0;
   }
   .turno h2 {
-    font-size: 28px;
+    font-size: 11.6vw;
   }
 }
 
-/* acostada */
-@media (max-width: 819px) and (min-aspect-ratio: 5/4) {
-  .frase {
-    top: 50%;
-    right: auto;
-    bottom: auto;
-    translate: 0 -50%;
-  }
-}
+/* acostada: el texto a un lado y la imagen al otro, con letra que entra en el alto */
 @media (max-height: 520px) and (min-aspect-ratio: 5/4) {
-  .portada h1,
-  .tratamientos b,
+  .animada .portada h1 {
+    font-size: min(14.5vh, 9vw);
+  }
+  .animada .portada p {
+    margin-block: 10px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .animada .frase h2 {
+    font-size: min(19vh, 9vw);
+  }
+  .animada :is(.duda h2, .precio) {
+    font-size: 21vh;
+  }
+  .animada .notar h2 {
+    font-size: 32vh;
+  }
+  .animada .respuesta p {
+    font-size: 28vh;
+  }
+  .animada .tratamientos .paso:nth-of-type(n) {
+    top: 64px;
+  }
+  .animada .tratamientos .guia {
+    top: 24px;
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+  .animada .tratamientos .paso:nth-of-type(n) b {
+    font-size: 24vh;
+  }
+  .animada .natural {
+    top: 60px;
+  }
   .natural h2,
-  .consulta h2,
-  .turno h2 {
-    font-size: 32px;
-  }
-  .consulta .paso:last-child h2 {
-    font-size: 28px;
-  }
-  .duda h2 {
+  .animada .turno h2 {
     font-size: 15vh;
   }
-  .animada .caja {
-    bottom: 14px;
+  .hoja h3 {
+    font-size: 17vh;
   }
-  .paso p {
-    font-size: 16px;
-    line-height: 1.4;
+  .animada .hoja:nth-of-type(n) {
+    inset: 66px 4vw 12px;
+    grid-template: 1fr / 1fr 1fr;
   }
-  .equipo {
+  .hoja .paso {
+    min-height: 0;
+    padding: 14px 20px;
+  }
+  .animada .escrito {
     grid-template-columns: 1fr 1fr;
+    gap: 4vw;
+    padding-block: 66px 10px;
   }
-  form {
-    grid-template-columns: 1.3fr 1fr 1fr;
+  .escrito h2 {
+    font-size: 17vh;
+  }
+  .escrito dd {
+    font-size: 22px;
+  }
+  .escrito dt {
+    font-size: 15px;
+  }
+  .escrito dl > div {
+    padding-block: 3px;
+  }
+  .escrito .nota {
+    margin-top: 6px;
+  }
+  .paso p,
+  .natural p {
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .natural p {
+    margin-top: 24px;
+  }
+  .animada .turno form {
+    grid-template-columns: 1.7fr 1fr 1fr auto;
     max-width: none;
     margin-top: 10px;
   }

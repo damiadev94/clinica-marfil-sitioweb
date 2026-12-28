@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LARGO, PORTADA, TURNO } from "@/escena/guion";
+import { alScroll, LARGO, TURNO } from "@/escena/guion";
 import { bajarRecursos } from "@/escena/recursos";
 import type { Escena } from "@/escena/escena";
 
@@ -60,20 +60,24 @@ export function Escena3D() {
       raiz.classList.remove("animada", "lista");
     }
 
-    // ---- «Pedir turno» y el teclado llevan al lugar del recorrido donde está cada cosa
+    // ---- los enlaces y el teclado llevan al lugar del recorrido donde está cada cosa.
+    // Con la escena andando, el salto lo hace ella: si no, el scroll suave seguiría a donde iba.
+    const saltar = (pixeles: number) =>
+      escena ? escena.irA(pixeles) : scrollTo({ top: pixeles, behavior: "instant" });
     const pantalla = () => seccion.offsetHeight / LARGO;
-    const irA = (lugar: number) =>
-      scrollTo({ top: seccion.offsetTop + lugar * pantalla(), behavior: "instant" });
-    const irAlTurno = () => irA(TURNO);
+    const irA = (lugar: number) => saltar(seccion.offsetTop + alScroll(lugar) * pantalla());
+    const irAlTurno = () => irA(TURNO.llegada);
 
     document.addEventListener(
       "click",
       (evento) => {
-        const enlace = (evento.target as Element).closest?.('a[href="#turno"]');
+        const enlace = (evento.target as Element).closest?.('a[href="#turno"], a[href="#inicio"]');
         if (!enlace || !raiz.classList.contains("animada")) return;
         evento.preventDefault();
-        history.replaceState(null, "", "#turno");
-        irAlTurno();
+        const destino = enlace.getAttribute("href");
+        history.replaceState(null, "", destino);
+        if (destino === "#turno") irAlTurno();
+        else saltar(0);
       },
       { signal },
     );
@@ -83,7 +87,7 @@ export function Escena3D() {
         if (!raiz.classList.contains("animada")) return;
         const foco = evento.target as Element;
         if (foco.closest(".turno:not(.entra)")) irAlTurno();
-        else if (foco.closest(".portada:not(.entra)")) irA((PORTADA.entra + PORTADA.sale) / 2);
+        else if (foco.closest(".portada:not(.entra)")) saltar(0);
       },
       { signal },
     );

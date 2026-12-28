@@ -14,6 +14,7 @@ import {
   RGBAFormat,
   Texture,
   Vector2,
+  Vector3,
   type WebGLProgramParametersWithUniforms,
 } from "three";
 import type { Recursos } from "./recursos";
@@ -65,7 +66,32 @@ const LUZ_NEUTRA = /* glsl */ `{
   reflectedLight.directDiffuse=mix(vec3(dot(d,vec3(1./3.))),d,.14);
 }`;
 
+/**
+ * El pulido: tres pasadas que cruzan la piedra de lado a lado, de arriba hacia abajo.
+ * Lo usan los vértices (la forma se alisa) y los píxeles (la superficie toma brillo).
+ */
+const PULIDO = /* glsl */ `
+uniform vec3 pasadas,lado;
+uniform float presion,remate;
+
+// x: cuánto está pulido el punto. y: qué tan cerca está del borde que avanza.
+vec2 pulir(vec3 q,float borde,float azar){
+  float u=dot(q,lado),v=q.y+u*.16+azar*.5;
+  float listo=0.,filo=0.;
+  for(int i=0;i<3;i++){
+    float s=pasadas[i],hacia=i==1?-1.:1.;
+    float franja=smoothstep(-borde,borde,v-(i==0?.42:i==1?-.36:-9.));
+    float falta=mix(-1.6,1.6,s)-u*hacia+azar;
+    float hecho=franja*smoothstep(-borde,borde,falta);
+    filo=max(filo,franja*(1.-listo)*exp(-falta*falta*22.));
+    listo=max(listo,hecho);
+  }
+  return vec2(listo,filo);
+}
+`;
+
 const MARMOL_COMUN = /* glsl */ `
+varying vec3 vLisa;
 uniform samplerCube marmolColor,marmolRelieve;
 uniform sampler2D grano;
 
@@ -106,6 +132,7 @@ const MARMOL = {
 vec3 p=vQ,nPieza=normalize(vN);
 bool rota=abre(p)<abierto;
 float tapada=1.,juntoAlDiente=0.;
+vec2 pulida=vec2(0.);
 if(rota){
   if(!partida(p))discard;
   vec2 e=vec2(.028,0.);
@@ -119,16 +146,28 @@ if(rota){
   juntoAlDiente=exp(-max(d,0.)*16.);
 }
 vec4 cr=cristales(p,nPieza);
+if(!rota)pulida=pulir(vQ,.035,suave(vQ)*.05+cr.w*.12);
 vec3 al=pow(texture(marmolColor,p).rgb,vec3(2.2));
 if(rota)al=mix(al,vec3(.93,.925,.91),.35);
-diffuseColor.rgb=al*(1.+cr.w*(rota?.34:.16));`,
-  roughnessmap_fragment: /* glsl */ `float roughnessFactor=clamp(roughness-cr.w*.5,.3,1.);`,
+else{
+  // Sin pulir, la piedra es opaca y polvorienta; pulida, las vetas se ven con toda su fuerza.
+  vec3 aspera=mix(al,vec3(dot(al,vec3(1./3.))),.5)*.5+.27;
+  al=mix(aspera*(1.+cr.w*.5),pow(al,vec3(1.5))*.86,pulida.x);
+}
+diffuseColor.rgb=al*(1.+cr.w*(rota?.34:.16*(1.-pulida.x)));`,
+  roughnessmap_fragment: /* glsl */ `float roughnessFactor=rota?clamp(roughness-cr.w*.5,.3,1.):mix(.95,.14,pulida.x);`,
   normal_fragment_maps: /* glsl */ `{
   vec3 n=rota?nPieza:normalize(texture(marmolRelieve,vQ).rgb*2.-1.);
-  normal=normalize(vNormalMatrix*normalize(n+cr.xyz*(rota?.95:.45)));
+  if(!rota)n=normalize(mix(n,normalize(vLisa),pulida.x*.94));
+  normal=normalize(vNormalMatrix*normalize(n+cr.xyz*(rota?.95:mix(1.5,.03,pulida.x))));
 }`,
-  // Un resto de luz tibia entre la piedra y el diente.
-  emissivemap_fragment: /* glsl */ `totalEmissiveRadiance+=vec3(1.,.93,.82)*juntoAlDiente*.16;`,
+  // Un resto de luz tibia entre la piedra y el diente, el filo de cada pasada y el brillo final.
+  emissivemap_fragment: /* glsl */ `totalEmissiveRadiance+=vec3(1.,.93,.82)*juntoAlDiente*.16;
+if(!rota){
+  float cruza=dot(vQ,lado)*.8+vQ.y*.5-mix(-2.6,2.6,remate);
+  float brillo=exp(-cruza*cruza*16.)*pulida.x*step(.001,remate)*step(remate,.999);
+  totalEmissiveRadiance+=vec3(1.,.985,.95)*(pulida.y*presion*.55+brillo*.6);
+}`,
 };
 
 const ESMALTE = {
@@ -241,6 +280,12 @@ export function crearMateriales({ color, relieve, campo, grano }: Omit<Recursos,
     marmolRelieve: { value: crearCubo(relieve) },
     /** Cuánto se abrió el mármol. */
     abierto: { value: 0 },
+    /** Cuánto avanzó cada pasada del pulido, y hacia dónde queda la derecha de la pantalla. */
+    pasadas: { value: new Vector3() },
+    lado: { value: new Vector3(1, 0, 0) },
+    /** Fuerza de la luz en el filo de la pasada, y avance del brillo final. */
+    presion: { value: 0 },
+    remate: { value: 0 },
     /** Violeta: x es la punta (resina), y es la cara (porcelana). */
     toca: { value: new Vector2() },
     /** Blanqueamiento, de 0 a 1. */
@@ -263,6 +308,19 @@ export function crearMateriales({ color, relieve, campo, grano }: Omit<Recursos,
     insertar(shader, "fragmentShader", { common: COMUN });
   };
 
+  /** Donde ya pasó el pulido, la forma áspera pasa a la lisa (`lisa` y `normalLisa` salen de herramientas/alisar.mjs). */
+  const alisar = (shader: Shader) => {
+    insertar(shader, "vertexShader", {
+      common: `attribute vec3 lisa,normalLisa;varying vec3 vLisa;${PULIDO}`,
+      begin_vertex: `{
+        float pulida=pulir(position,.12,0.).x;
+        transformed=mix(position,lisa,pulida);
+        vLisa=normalLisa;
+        vRayo=transformed-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+      }`,
+    });
+  };
+
   const marmol = new MeshStandardMaterial({
     color: "#d2cfc9",
     roughness: 0.62,
@@ -273,9 +331,10 @@ export function crearMateriales({ color, relieve, campo, grano }: Omit<Recursos,
   marmol.onBeforeCompile = (shader) => {
     // Va antes de `preparar`, que pone sus funciones por encima de estas.
     insertar(shader, "fragmentShader", {
-      common: MARMOL_COMUN,
+      common: PULIDO + MARMOL_COMUN,
       lights_fragment_end: `${LUZ_NEUTRA}reflectedLight.directSpecular=vec3(dot(reflectedLight.directSpecular,vec3(1./3.)));reflectedLight.indirectDiffuse*=tapada;reflectedLight.indirectSpecular*=tapada;reflectedLight.directDiffuse*=mix(1.,tapada,.5);`,
     });
+    alisar(shader);
     preparar(shader);
     atenuarAmbiente(shader, 0.36);
     reemplazar(shader, MARMOL);
@@ -285,6 +344,7 @@ export function crearMateriales({ color, relieve, campo, grano }: Omit<Recursos,
   const sombraMarmol = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
   sombraMarmol.customProgramCacheKey = () => "sombra-marmol";
   sombraMarmol.onBeforeCompile = (shader) => {
+    alisar(shader);
     preparar(shader);
     reemplazar(shader, { map_fragment: "if(abre(vQ)<abierto)discard;" });
   };

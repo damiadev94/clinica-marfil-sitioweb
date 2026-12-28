@@ -1,6 +1,6 @@
 import { BufferAttribute, Group, Mesh, type BufferGeometry, type MeshPhysicalMaterial } from "three";
 import type { crearApoyo } from "./estudio";
-import { limitar, mezclar, paso, tramo } from "./utiles";
+import { limitar } from "./utiles";
 
 type Definicion = {
   /** Lugar en la fila. */
@@ -16,6 +16,8 @@ type Definicion = {
 
 /** Centro de la fila: el diente principal queda corrido a la izquierda. */
 export const CENTRO_FILA = 0.83;
+/** Lo que mide la fila de punta a punta. */
+export const ANCHO_FILA = 8.5;
 
 // El mismo diente con otro ancho, borde, tono e inclinación. Salen en este orden.
 const VECINOS: Definicion[] = [
@@ -103,37 +105,17 @@ export function crearVecinos(
   return {
     objetos: vecinos.flatMap(({ grupo, apoyo }) => [grupo, apoyo]),
 
-    /** Salen de atrás del diente, uno por uno, y se vuelven a guardar en el orden contrario. */
-    mover(
-      y: number,
-      { tiempo, cursor }: { tiempo: number; cursor: number },
-    ) {
-      const enEscena = y > 10.45 && y < 14.6;
+    /** La fila entera, a los costados del diente principal. */
+    mover(visible: boolean, { tiempo, cursor }: { tiempo: number; cursor: number }) {
       for (const v of vecinos) {
-        v.grupo.visible = v.apoyo.visible = enEscena;
-        if (!enEscena) continue;
-
-        const avance =
-          tramo(y, 10.5 + v.orden * 0.1, 11.15 + v.orden * 0.1) *
-          (1 - tramo(y, 13.95 - v.orden * 0.08, 14.5 - v.orden * 0.08));
-        const alCostado = paso(avance, 0, 0.75);
-        const alFrente = paso(avance, 0.45, 1);
+        v.grupo.visible = v.apoyo.visible = visible;
+        if (!visible) continue;
         const mirada = Math.max(-0.3, Math.min(0.3, (cursor * 4.2 - v.distancia) * 0.05));
-
-        v.grupo.visible = avance > 0;
-        v.grupo.scale.setScalar(0.6 + 0.4 * paso(avance, 0, 0.12));
-        v.grupo.position.set(
-          v.x * alCostado,
-          1.215 * v.alto + 0.01,
-          mezclar(-1.35, v.z, alFrente),
-        );
-        v.grupo.rotation.y =
-          (v.giro + mirada) * alFrente + Math.sin(tiempo * 0.5 + v.orden) * 0.02;
-
-        v.apoyo.visible = alFrente > 0;
-        v.apoyo.position.set(v.grupo.position.x, 0.004 - 0.0005 * v.orden, v.grupo.position.z);
+        v.grupo.position.set(v.x, 1.215 * v.alto + 0.01, v.z);
+        v.grupo.rotation.y = v.giro + mirada + Math.sin(tiempo * 0.5 + v.orden) * 0.02;
+        v.apoyo.position.set(v.x, 0.004 - 0.0005 * v.orden, v.z);
         v.apoyo.scale.set(1.9 * v.ancho, 1.6, 1);
-        v.apoyo.material.opacity = 0.8 * alFrente;
+        v.apoyo.material.opacity = 0.8;
       }
     },
   };
