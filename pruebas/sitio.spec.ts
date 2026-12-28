@@ -63,6 +63,31 @@ test.describe("con animación", () => {
     await expect(page.locator(".tratamientos .paso.entra")).toContainText("Blanqueamiento");
   });
 
+  test("la rueda y las flechas mueven la página de a poco, y paran", async ({ page, isMobile }) => {
+    test.skip(isMobile, "en el celular el scroll es el del teléfono");
+    const lugar = () => page.evaluate(() => scrollY);
+    await page.mouse.move(400, 300);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(lugar).toBe(600);
+    await page.keyboard.press("PageDown");
+    await expect.poll(lugar).toBe(1125);
+    await page.keyboard.press("Home");
+    await expect.poll(lugar).toBe(0);
+  });
+
+  test("un enlace corta el scroll que venía andando", async ({ page, isMobile }) => {
+    test.skip(isMobile, "en el celular el scroll es el del teléfono");
+    await page.mouse.move(400, 300);
+    await page.mouse.wheel(0, 3000);
+    await page.getByRole("banner").getByRole("link", { name: "Pedir turno" }).click();
+    await expect(page.locator(".turno .paso")).toHaveClass(/entra/);
+    const lugar = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => scrollY)).toBe(lugar);
+    await page.getByRole("banner").getByRole("link", { name: "Marfil" }).click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  });
+
   test("«Pedir turno» lleva al formulario y muestra la confirmación", async ({ page }) => {
     await page.getByRole("banner").getByRole("link", { name: "Pedir turno" }).click();
     await expect(page.locator(".turno .paso")).toHaveClass(/entra/);

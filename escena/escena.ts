@@ -16,7 +16,7 @@ import { abrirGeometria } from "./geometria";
 import { alLugar, alScroll, APERTURA, DERIVA, DUDA, FRASE, INICIO, LARGO, PASADAS, PASOS, PORTADA, QUIEBRES, REMATE, VIDEO } from "./guion";
 import { crearMateriales } from "./materiales";
 import type { Recursos } from "./recursos";
-import { crearSeguidor } from "./ritmo";
+import { crearScroll, crearSeguidor } from "./ritmo";
 import { crearTextos } from "./textos";
 import { limitar, mezclar, moverse, paso, suave, tramo } from "./utiles";
 
@@ -69,6 +69,8 @@ const sacudir = (tiempo: number, semilla: number) =>
 export type Escena = {
   /** Dibuja un cuadro en un punto fijo del recorrido. Solo para capturas y pruebas. */
   posar: (pantalla: number) => void;
+  /** Salta a un lugar de la página, y corta el scroll suave si venía andando. */
+  irA: (pixeles: number) => void;
   desmontar: () => void;
 };
 
@@ -268,6 +270,7 @@ export async function montarEscena(
   let quiebres: number | null = null;
   const golpe = { lugar: 0, velocidad: 0 };
 
+  const scroll = quieta ? null : crearScroll();
   const seguirScroll = crearSeguidor();
   const tono = new Color();
 
@@ -622,6 +625,7 @@ export async function montarEscena(
     const dt = Math.min(0.05, pasaron / 1000);
     anterior = ahora;
     cuidarFluidez(pasaron);
+    scroll?.raf(ahora);
 
     const { top, bottom } = seccion.getBoundingClientRect();
     if (bottom <= 0) {
@@ -648,7 +652,12 @@ export async function montarEscena(
       medir();
       dibujar(pantalla, 9, 0);
     },
+    irA(pixeles) {
+      if (scroll) scroll.scrollTo(pixeles, { immediate: true, force: true });
+      else scrollTo({ top: pixeles, behavior: "instant" });
+    },
     desmontar() {
+      scroll?.destroy();
       textos.soltar();
       render.setAnimationLoop(null);
       observador.disconnect();
