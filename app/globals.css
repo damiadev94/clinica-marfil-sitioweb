@@ -900,7 +900,8 @@ html:not(.animada) .toma {
   }
   .portada p {
     max-width: 44ch;
-    margin: 16px 0 18px;
+    /* Crece con el título: la cola de la «p» caligráfica baja más cuanto más grande es la letra. */
+    margin: max(16px, 5vw) 0 18px;
   }
   .ayuda {
     display: none;
@@ -977,6 +978,9 @@ html:not(.animada) .toma {
     display: block;
     font-size: 0.72em;
     line-height: var(--letra-alto-vertical, inherit);
+  }
+  .natural p {
+    margin-top: max(26px, 7.6vw);
   }
 
   .animada .hoja,
