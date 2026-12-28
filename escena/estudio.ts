@@ -54,6 +54,9 @@ export function crearReflejos(render: WebGLRenderer) {
   return reflejos;
 }
 
+/** El color de la primera escena y de la última. El mismo que --coral, en app/globals.css. */
+export const CORAL = "#ff8570";
+
 /** Piso y pared unidos por una curva, como el fondo infinito de un estudio. */
 export function crearFondo() {
   const perfil: [z: number, y: number][] = [
@@ -82,18 +85,30 @@ export function crearFondo() {
   geometria.computeVertexNormals();
 
   const material = new MeshStandardMaterial({
-    color: "#e9ebef",
+    color: CORAL,
     roughness: 1,
     envMapIntensity: 0.6,
     side: DoubleSide,
   });
   material.onBeforeCompile = (shader) => {
     atenuarAmbiente(shader, 0.3);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <lights_fragment_end>",
-      `#include <lights_fragment_end>
+    shader.uniforms.pleno = { value: new Color(CORAL) };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vAltura;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAltura=position.y;");
+    // El piso recibe la luz y las sombras; la pared es el color pleno, sin degradado.
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vAltura;uniform vec3 pleno;")
+      .replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
       reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectSpecular=vec3(0.);`,
-    );
+      )
+      .replace(
+        "#include <colorspace_fragment>",
+        `gl_FragColor.rgb=mix(gl_FragColor.rgb,pleno,smoothstep(0.,.9,vAltura));
+      #include <colorspace_fragment>`,
+      );
   };
   material.customProgramCacheKey = () => "fondo";
 

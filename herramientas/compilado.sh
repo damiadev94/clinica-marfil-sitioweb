@@ -21,7 +21,5 @@ while read -r nombre id desde dura; do
 done <<FIN
 miramos 4490544 2.6 4
 probamos 5889028 0.9 4
-decidis 4488805 2.4 4
-equipo 4490552 0.6 4
 FIN
 wait

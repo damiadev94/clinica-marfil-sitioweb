@@ -11,7 +11,7 @@ import {
   type Material,
 } from "three";
 import { ANCHO_FILA, CENTRO_FILA, crearVecinos } from "./dientes";
-import { crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
+import { CORAL, crearApoyo, crearFondo, crearLuces, crearReflejos } from "./estudio";
 import { abrirGeometria } from "./geometria";
 import {
   alLugar,
@@ -19,12 +19,13 @@ import {
   APERTURA,
   CONSULTA,
   DUDA,
-  FRASE,
+  ESCRITO,
   INICIO,
   LARGO,
   NATURAL,
   OSCUROS,
   PASADAS,
+  PROMESA,
   QUIEBRES,
   REMATE,
   RESPUESTA,
@@ -39,7 +40,7 @@ import { crearScroll, crearSeguidor } from "./ritmo";
 import { crearTextos, type Texto } from "./textos";
 import { limitar, mezclar, moverse, paso, suave, tramo } from "./utiles";
 
-const VERTICAL = "(max-width: 819px), (max-aspect-ratio: 1/1)";
+const VERTICAL = "(max-width: 819px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 1/1)";
 /** Lo que ocupa la barra de arriba en celular: la foto empieza debajo. */
 const ALTO_BARRA = 68;
 const DISTANCIA_CAMARA = 11;
@@ -97,6 +98,8 @@ export async function montarEscena(
   const ayuda = buscar(".ayuda");
   const duda = buscar(".duda");
   const respuesta = buscar(".respuesta");
+  const notar = buscar(".notar");
+  const escrito = buscar(".escrito");
   const tratamientos = buscar(".tratamientos");
   const natural = buscar(".natural");
   const consulta = buscar(".consulta");
@@ -114,71 +117,76 @@ export async function montarEscena(
   const pasos = todos(tratamientos, ".paso");
   const hojas = todos(consulta, ".hoja");
   const acercar = todos(consulta, ".toma");
+  const renglones = todos(escrito, "dl > div");
   const pasoTurno = todos(turno, ".paso")[0];
 
   const hijos = (elemento: HTMLElement) =>
     [...elemento.children].filter((hijo): hijo is HTMLElement => hijo instanceof HTMLElement && !hijo.matches(".fija"));
   /** Un título entra palabra por palabra; lo que sigue, de a un bloque. */
   const titulo = (elemento: HTMLElement) => todos(elemento, ".palabra");
-  const [renglonA, renglonB] = todos(duda, ".renglon");
-  const [respuestaA, respuestaB] = todos(respuesta, ".grande");
+  const enRenglones = (elemento: HTMLElement) => todos(elemento, ".renglon").map(titulo);
+  const [limarA, limarB] = enRenglones(duda);
+  const [dependeA, dependeB] = enRenglones(respuesta);
+  const [notarA, notarB] = enRenglones(notar);
+  const [precioA, precioB] = enRenglones(todos(consulta, ".precio")[0]);
   const [tituloPortada, ...restoPortada] = hijos(portada);
   const [tituloNatural, ...restoNatural] = hijos(natural);
   const [tituloTurno, ...restoTurno] = hijos(pasoTurno);
-  const [preguntaEntra, preguntaSale] = DUDA.pregunta;
-  const [respuestaEntra, respuestaSale] = RESPUESTA.textos;
+  const despues = ([entra, sale]: Tramo, cuanto: number): Tramo => [entra + cuanto, sale];
   const listaDeTextos: Texto[] = [
-    { piezas: titulo(frase), tramo: FRASE, viene: { x: -0.06, y: 20 } },
-    { piezas: titulo(tituloPortada), tramo: SONRISA.titulo, viene: { x: -0.08, y: 30 }, va: { y: -90 } },
-    {
-      piezas: restoPortada,
-      tramo: [SONRISA.titulo[0] + 0.25, SONRISA.titulo[1]],
-      viene: { y: 50 },
-      va: { y: -60 },
-      escalon: 0.1,
-    },
+    { piezas: titulo(tituloPortada), tramo: PROMESA.textos, va: { x: -0.12 }, escalon: 0.1 },
+    { piezas: restoPortada, tramo: PROMESA.textos, va: { y: 70 }, escalon: 0.08 },
+    { piezas: titulo(frase), tramo: SONRISA.textos, viene: { x: -0.1, y: 30 }, va: { y: -90 }, escalon: 0.07 },
     // Los dos renglones de la pregunta llegan de lados opuestos y se van con el acercamiento.
-    { piezas: titulo(renglonA), tramo: DUDA.pregunta, viene: { x: -0.3 }, va: { x: -0.14, y: 40 }, escalon: 0.06 },
-    {
-      piezas: titulo(renglonB),
-      tramo: [preguntaEntra + 0.2, preguntaSale],
-      viene: { x: 0.3 },
-      va: { x: 0.14, y: 40 },
-      escalon: 0.06,
-    },
-    { piezas: titulo(respuestaA), tramo: [respuestaEntra, respuestaSale - 0.1], viene: { x: -0.25 }, va: { x: 0.08, y: -70 }, escalon: 0.07 },
-    { piezas: titulo(respuestaB), tramo: [respuestaEntra + 0.5, respuestaSale], viene: { x: 0.25 }, va: { x: -0.08, y: -70 }, escalon: 0.07 },
-    { piezas: todos(respuesta, ".remate"), tramo: [respuestaEntra + 0.95, respuestaSale], viene: { y: 50 } },
-    { piezas: todos(tratamientos, ".guia"), tramo: [TRATAMIENTOS.textos[0][0], TRATAMIENTOS.textos[2][1]] },
+    { piezas: limarA, tramo: DUDA.pregunta, viene: { x: -0.3 }, va: { x: -0.14, y: 40 }, escalon: 0.05 },
+    { piezas: limarB, tramo: despues(DUDA.pregunta, 0.12), viene: { x: 0.3 }, va: { x: 0.14, y: 40 }, escalon: 0.05 },
+    { piezas: dependeA, tramo: RESPUESTA.textos, viene: { y: 110 }, va: { y: -90 }, escalon: 0.06 },
+    { piezas: dependeB, tramo: despues(RESPUESTA.textos, 0.14), viene: { y: 110 }, va: { y: -90 }, escalon: 0.06 },
+    { piezas: todos(tratamientos, ".guia"), tramo: [TRATAMIENTOS.textos[0][0] + 0.3, TRATAMIENTOS.textos[2][1]] },
     ...pasos.flatMap((elemento, i): Texto[] => {
       const [nombre, grande, detalle] = hijos(elemento);
-      const [entra, sale] = TRATAMIENTOS.textos[i];
+      const entre = TRATAMIENTOS.textos[i];
       // El primero llega desde abajo, con el fondo; los otros, desde el costado.
       const viene = i ? { x: 0.16 } : { y: 90 };
       const va = i < 2 ? { x: -0.12 } : { y: 70 };
       return [
-        { piezas: [nombre], tramo: [entra, sale], viene, va },
-        { piezas: titulo(grande), tramo: [entra + 0.06, sale], viene, va, escalon: 0.08 },
-        { piezas: [detalle], tramo: [entra + 0.25, sale], viene: { y: 50 }, va },
+        { piezas: [nombre], tramo: entre, viene, va },
+        { piezas: titulo(grande), tramo: despues(entre, 0.06), viene, va, escalon: 0.08 },
+        { piezas: [detalle], tramo: despues(entre, 0.25), viene: { y: 50 }, va },
       ];
     }),
-    { piezas: titulo(tituloNatural), tramo: NATURAL.textos, viene: { y: -90 }, va: { y: -70 }, escalon: 0.09 },
-    {
-      piezas: restoNatural,
-      tramo: [NATURAL.textos[0] + 0.4, NATURAL.textos[1]],
-      viene: { y: 46 },
-      va: { y: -50 },
-      escalon: 0.12,
-    },
+    // Cae con el fondo, palabra por palabra.
+    { piezas: notarA, tramo: NATURAL.pregunta, viene: { y: -160 }, va: { x: -0.2 }, escalon: 0.07 },
+    { piezas: notarB, tramo: despues(NATURAL.pregunta, 0.16), viene: { y: -160 }, va: { x: 0.2 } },
+    { piezas: titulo(tituloNatural), tramo: NATURAL.textos, viene: { y: 80 }, va: { y: -70 }, escalon: 0.08 },
+    { piezas: restoNatural, tramo: despues(NATURAL.textos, 0.4), viene: { y: 46 }, va: { y: -50 } },
+    // Llega de costado, con el fondo.
+    { piezas: precioA, tramo: CONSULTA.pregunta, viene: { x: 0.35 }, va: { y: -110 }, escalon: 0.05 },
+    { piezas: precioB, tramo: despues(CONSULTA.pregunta, 0.1), viene: { x: 0.5 }, va: { y: -110 }, escalon: 0.05 },
     ...hojas.map((hoja, i): Texto => ({
       piezas: hijos(todos(hoja, ".paso")[0]),
-      tramo: [CONSULTA.hojas[i][0] + 0.45, i + 1 < hojas.length ? CONSULTA.hojas[i + 1][0] + 0.6 : TURNO.sube[0] + 0.6],
+      tramo: [CONSULTA.hojas[i][0] + 0.38, (CONSULTA.hojas[i + 1] ?? ESCRITO.sube)[0] + 0.55],
       viene: { x: i % 2 ? 0.07 : -0.07, y: 30 },
       va: { y: -50 },
       escalon: 0.09,
     })),
+    { piezas: titulo(todos(escrito, "h2")[0]), tramo: ESCRITO.textos, viene: { y: 100 }, va: { y: -80 }, escalon: 0.06 },
+    ...renglones.flatMap((renglon, i): Texto[] => {
+      const entre: Tramo = [ESCRITO.renglones + i * ESCRITO.escalon, ESCRITO.textos[1]];
+      const [dato, valor] = hijos(renglon);
+      return [
+        { piezas: [dato], tramo: entre, viene: { y: 24 }, va: { y: -40 } },
+        { piezas: [valor], tramo: despues(entre, 0.08), viene: { x: 0.07 }, va: { y: -40 } },
+      ];
+    }),
+    {
+      piezas: todos(escrito, ".nota"),
+      tramo: [ESCRITO.renglones + renglones.length * ESCRITO.escalon, ESCRITO.textos[1]],
+      viene: { y: 24 },
+      va: { y: -40 },
+    },
     { piezas: titulo(tituloTurno), tramo: TURNO.textos, viene: { y: 80 }, escalon: 0.05 },
-    { piezas: restoTurno, tramo: [TURNO.textos[0] + 0.35, Infinity], viene: { y: 60 }, escalon: 0.1 },
+    { piezas: restoTurno, tramo: despues(TURNO.textos, 0.3), viene: { y: 60 }, escalon: 0.1 },
   ];
   const textos = crearTextos(listaDeTextos);
 
@@ -232,7 +240,7 @@ export async function montarEscena(
   // ---- medidas: se toman solo cuando algo cambia de tamaño
   const vertical = matchMedia(VERTICAL);
   const conCursor = matchMedia("(hover: hover)");
-  const medidas = { ancho: 0, alto: 0, unidad: 1, portada: 0, turno: 0, pasos: [0, 0, 0], natural: 0 };
+  const medidas = { ancho: 0, alto: 0, unidad: 1, portada: 0, frase: 0, turno: 0, pasos: [0, 0, 0], natural: 0 };
   let densidad = 2;
   let hayQueMedir = true;
   let tamanoLienzo = "";
@@ -244,6 +252,7 @@ export async function montarEscena(
     // No se usa innerHeight: en el celular cambia cuando la barra del navegador se esconde.
     medidas.unidad = seccion.offsetHeight / LARGO;
     medidas.portada = portada.offsetTop;
+    medidas.frase = frase.offsetTop;
     medidas.turno = turno.offsetTop;
     // Dónde termina cada texto: en vertical, el diente va debajo.
     medidas.pasos = pasos.map((elemento) => elemento.offsetTop + elemento.offsetHeight);
@@ -256,7 +265,7 @@ export async function montarEscena(
     render.setSize(medidas.ancho, medidas.alto, false);
   }
   const observador = new ResizeObserver(() => (hayQueMedir = true));
-  for (const elemento of [seccion, marco, portada, ...pasos, natural, turno]) {
+  for (const elemento of [seccion, marco, portada, frase, ...pasos, natural, turno]) {
     observador.observe(elemento);
   }
 
@@ -316,7 +325,7 @@ export async function montarEscena(
     const [desde, hasta] =
       i === 0
         ? [SONRISA.abre[0] + 0.27, DUDA.sube[1]]
-        : [CONSULTA.hojas[i - 1][0], CONSULTA.hojas[i]?.[1] ?? TURNO.sube[1]];
+        : [CONSULTA.hojas[i - 1][0], (CONSULTA.hojas[i] ?? ESCRITO.sube)[1]];
     let andando = false;
     video.addEventListener("playing", () => caja.classList.toggle("anda", andando), escuchar);
     return {
@@ -358,7 +367,6 @@ export async function montarEscena(
 
   const scroll = quieta ? null : crearScroll();
   const seguirScroll = crearSeguidor();
-  const tono = new Color();
 
   /** Pone la cámara para que la pieza mida `altoPieza` píxeles, con el centro en (x, yCentro). */
   function encuadrar(x: number, yCentro: number, altoPieza: number, azimut: number, elevacion: number, mira = 1.2) {
@@ -391,7 +399,7 @@ export async function montarEscena(
 
     // ---- lienzo: opaco con la piedra, y después transparente, entre el fondo y el texto
     const capa =
-      y < SONRISA.tapa ? 1 : y < TRATAMIENTOS.sube[0] ? 5 : y < NATURAL.baja[1] ? 8 : y < TURNO.sube[1] ? 11 : 15;
+      y < SONRISA.tapa ? 1 : y < TRATAMIENTOS.sube[0] ? 5 : y < NATURAL.baja[1] ? 8 : y < TURNO.baja[0] ? 11 : 15;
     canvas.style.zIndex = String(capa);
     if (y < 3.3 || (y > SONRISA.abre[0] && y < DUDA.sube[1])) dibujarFoto(y);
     foto.style.visibility = y > 2.5 && y < DUDA.sube[1] ? "visible" : "hidden";
@@ -493,7 +501,7 @@ export async function montarEscena(
     apoyo.scale.set(tamanoApoyo, tamanoApoyo * 0.8, 1);
     apoyo.material.opacity = (1 - salto * 1.7) * (1 - haciaFoto);
 
-    // ---- fondo: perla, y blanco cuando llega a la foto
+    // ---- fondo: coral con luz, y coral pleno cuando llega a la foto
     escena.background = vacio;
     fondo.visible = haciaFoto < 0.995;
     if (fondo.material.transparent !== haciaFoto > 0) {
@@ -501,19 +509,21 @@ export async function montarEscena(
       fondo.material.needsUpdate = true;
     }
     fondo.material.opacity = 1 - haciaFoto;
-    vacio.set("#e9ebef").lerp(tono.set("#fff"), haciaFoto);
+    vacio.set(CORAL);
 
     // ---- encuadre: primero sola y grande; después, el lugar y el tamaño del diente de la sonrisa
     const techo = esVertical ? 82 : 74;
-    const libre = alto - techo - 8;
+    // Al principio comparte la pantalla con el título; cuando se abre, pasa al centro y crece.
+    const centra = moverse(y, ...PROMESA.centra);
+    const libre = mezclar(esVertical ? medidas.portada : alto, alto, esVertical ? centra : 0) - techo - 8;
     const propio =
-      Math.min(libre * (esVertical ? 0.86 : 0.9), esVertical ? (ancho - 24) * 1.02 : ancho * 0.58) *
-      mezclar(esVertical ? 1 : 1.08, 1, paso(y, 0, 1.25));
+      Math.min(libre * (esVertical ? 0.88 : 0.9), esVertical ? (ancho - 24) * 1.02 : ancho * mezclar(0.44, 0.58, centra));
+    const lugarX = ancho * (esVertical ? 0.5 : mezclar(0.74, 0.5, centra));
     const elevacion =
       mezclar(mezclar(0.05, 0.23, paso(y, 0, 2)), 0.02, haciaFoto) - cursorSuave.y * 0.05 * calma;
     const azimut = cursorSuave.x * 0.12 * calma;
     encuadrar(
-      mezclar(ancho / 2, lugarFoto.x, haciaFoto),
+      mezclar(lugarX, lugarFoto.x, haciaFoto),
       mezclar(techo + libre * (esVertical ? 0.44 : 0.5), lugarFoto.y, haciaFoto),
       Math.exp(mezclar(Math.log(propio), Math.log(lugarFoto.alto), haciaFoto)),
       azimut,
@@ -591,7 +601,7 @@ export async function montarEscena(
     const esVertical = vertical.matches;
     const enDuda = y > DUDA.baja[0] && y < RESPUESTA.blanco[1];
     const enTratamientos = y > TRATAMIENTOS.sube[0] && y < NATURAL.baja[1];
-    const enNatural = y >= NATURAL.baja[1] - 0.1 && y > NATURAL.pasa[0] && y < CONSULTA.sube[1];
+    const enNatural = y > NATURAL.pasa[0] && y < CONSULTA.entra[1];
     const enTurno = y > TURNO.baja[0];
     const hayAlgo = enDuda || enTratamientos || enNatural || enTurno;
     if (!hayAlgo && limpio) return;
@@ -685,7 +695,7 @@ export async function montarEscena(
       }
       if (seVe(2)) {
         const p = moverse(y, ...TRATAMIENTOS.porcelana);
-        const altoPieza = Math.min(alto * 0.62, ancho * 0.92) * mezclar(0.86, 1.08, vida(2));
+        const altoPieza = Math.min(alto * (esVertical ? 0.62 : 0.56), ancho * 0.92) * mezclar(0.86, 1.08, vida(2));
         uniformes.toca.value.set(0, p * 0.9);
         uniformes.toda.value = 1;
         uniformes.visible.value = 1;
@@ -693,8 +703,8 @@ export async function montarEscena(
         cubierta.visible = true;
         tomar(
           {
-            x: ancho * ((esVertical ? 0.52 : 0.5) + 2 - costado),
-            y: esVertical ? debajo(2, altoPieza) : alto * 0.72,
+            x: ancho * ((esVertical ? 0.52 : 0.47) + 2 - costado),
+            y: esVertical ? debajo(2, altoPieza) : alto * 0.75,
             alto: altoPieza,
             giro: mezclar(0.2, -0.62, p),
             ventana: ventana(2),
@@ -710,7 +720,7 @@ export async function montarEscena(
       const altoPieza = mezclar(cerca, entera, aleja);
       const mitad = (cerca * ANCHO_FILA) / ALTO_DIENTE / 2;
       const centro = mezclar(mezclar(ancho + mitad, ancho / 2 - mitad * 0.45, pasa), ancho / 2, aleja);
-      const abajo = esVertical ? mezclar((medidas.natural + alto) / 2, medidas.natural + (alto - medidas.natural) * 0.42, aleja) : alto * mezclar(0.72, 0.69, aleja);
+      const abajo = esVertical ? mezclar((medidas.natural + alto) / 2, medidas.natural + (alto - medidas.natural) * 0.42, aleja) : alto * mezclar(0.72, 0.7, aleja);
       tomar(
         { x: centro - (CENTRO_FILA * altoPieza) / ALTO_DIENTE, y: abajo, alto: altoPieza, giro: 0, apoyo: 0.8 },
         tiempo,
@@ -746,7 +756,7 @@ export async function montarEscena(
     const izquierda = esVertical ? 0 : ancho * COLUMNA * aparta;
     const techo = esVertical ? ALTO_BARRA * aparta : 0;
     const anchoFoto = ancho - izquierda;
-    const altoFoto = (esVertical ? mezclar(alto, medidas.portada - 10, aparta) : alto) - techo;
+    const altoFoto = (esVertical ? mezclar(alto, medidas.frase - 18, aparta) : alto) - techo;
     // Cubre su lugar, con la boca lo más al centro que se pueda.
     const px = Math.max(anchoFoto / FOTO.ancho, altoFoto / FOTO.alto);
     const correr = (lugar: number, tamano: number, centro: number) =>
@@ -812,20 +822,32 @@ export async function montarEscena(
     pasos.forEach((elemento, i) => (elemento.style.transform = `translateX(${(i - costado) * ancho}px)`));
     tratamientos.classList.toggle("sobre-oscuro", costado > 1.5);
 
-    if (mostrar(fondos.natural, y > NATURAL.baja[0] && y < CONSULTA.sube[1])) {
-      fondos.natural.style.transform = `translateY(${(moverse(y, ...NATURAL.baja) - 1) * alto}px)`;
+    if (mostrar(notar, y > NATURAL.baja[0] && y < NATURAL.abre[1])) {
+      notar.style.transform = `translateY(${(moverse(y, ...NATURAL.baja) - 1) * alto}px)`;
+    }
+    if (mostrar(fondos.natural, y > NATURAL.abre[0] && y < CONSULTA.entra[1])) {
+      const radio = moverse(y, ...NATURAL.abre) * Math.hypot(ancho, alto) * 0.51;
+      fondos.natural.style.clipPath = `circle(${radio}px at 50% 50%)`;
     }
 
-    subir(consulta, CONSULTA.sube, TURNO.sube[1], false);
+    if (mostrar(consulta, y > CONSULTA.entra[0] && y < ESCRITO.sube[1])) {
+      consulta.style.transform = `translateX(${(1 - moverse(y, ...CONSULTA.entra)) * ancho}px)`;
+    }
     hojas.forEach((hoja, i) => {
-      const llega = i ? moverse(y, ...CONSULTA.hojas[i]) : 1;
+      const llega = moverse(y, ...CONSULTA.hojas[i]);
       // La que queda atrás se achica y asoma apenas por arriba de la nueva.
-      let atras = 0;
-      for (let k = i + 1; k < hojas.length; k++) atras += moverse(y, ...CONSULTA.hojas[k]);
-      if (!mostrar(hoja, consulta.style.visibility === "visible" && llega > 0 && atras < 2)) return;
+      const atras = i + 1 < hojas.length ? moverse(y, ...CONSULTA.hojas[i + 1]) : 0;
+      if (!mostrar(hoja, consulta.style.visibility === "visible" && llega > 0)) return;
       hoja.style.transform = `translateY(${(1 - llega) * alto - atras * alto * 0.028}px) scale(${1 - atras * 0.05})`;
       const [entra] = CONSULTA.hojas[i];
       acercar[i].style.transform = `scale(${mezclar(1.16, 1, tramo(y, entra, entra + 2.2))})`;
+    });
+
+    subir(escrito, ESCRITO.sube, TURNO.sube[1], false);
+    // La raya de cada renglón se traza con el scroll.
+    renglones.forEach((renglon, i) => {
+      const desde = ESCRITO.renglones + i * ESCRITO.escalon;
+      renglon.style.setProperty("--raya", String(paso(y, desde - 0.1, desde + 0.35)));
     });
 
     subir(fondos.turno, TURNO.sube, Infinity, true);
@@ -835,20 +857,14 @@ export async function montarEscena(
 
   function moverPagina(y: number, tiempo: number) {
     const { ancho, alto } = medidas;
-    const esVertical = vertical.matches;
-    const aparta = moverse(y, ...SONRISA.aparta);
-    const enPortada = y > SONRISA.aparta[0] && y < DUDA.sube[1];
+    const enPortada = y < PROMESA.textos[1];
     mostrar(portada, enPortada);
-    portada.classList.toggle("entra", y > SONRISA.titulo[0] && y < DUDA.sube[0] + 0.3);
-    // En vertical, el texto va en una hoja que sube y la barra queda sobre una franja blanca.
-    marco.style.setProperty("--franja", String(y < DUDA.sube[1] ? aparta : 0));
-    portada.style.setProperty("--hoja", String(1 - aparta));
-
-    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < FRASE[1]);
+    portada.classList.toggle("entra", enPortada);
+    ayuda.classList.toggle("entra", !yaGiro && tiempo > 1.6 && y < 2);
     pasoTurno.classList.toggle("entra", y > TURNO.textos[0]);
-    textos.mover(alScroll(y), ancho, esVertical);
+    textos.mover(alScroll(y), ancho, vertical.matches);
 
-    barra.classList.toggle("sin-boton", (enPortada && y > SONRISA.titulo[0]) || y > TURNO.textos[0]);
+    barra.classList.toggle("sin-boton", y < PROMESA.textos[1] - 0.2 || y > TURNO.textos[0]);
     // La duda sube desde abajo: la barra cambia cuando el fondo ya le llegó.
     barra.classList.toggle("sobre-oscuro", alto > 0 && OSCUROS.some(([entra, sale]) => y > entra && y < sale));
   }
@@ -896,7 +912,7 @@ export async function montarEscena(
       render.setAnimationLoop(null);
       observador.disconnect();
       for (const video of videos) video.soltar();
-      const movidos = [canvas, marco, portada, foto, cuadroFoto, respuesta, consulta, ...Object.values(fondos), ...paneles, ...pasos, ...hojas, ...acercar];
+      const movidos = [canvas, marco, portada, foto, cuadroFoto, respuesta, notar, consulta, escrito, ...renglones, ...Object.values(fondos), ...paneles, ...pasos, ...hojas, ...acercar];
       for (const elemento of movidos) elemento.removeAttribute("style");
       barra.classList.remove("sin-boton", "sobre-oscuro");
       escena.traverse((objeto) => {

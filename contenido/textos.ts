@@ -4,7 +4,7 @@ export const sitio = {
   rubro: "Odontología estética",
   titulo: "Marfil, odontología estética en Buenos Aires",
   descripcion:
-    "Carillas y blanqueamiento. Antes de empezar, sabés cuánto se toca de cada diente. Sitio de demostración de una clínica ficticia.",
+    "Carillas y blanqueamiento. Antes de empezar sabés qué se hace, cuánto se lima y cuánto sale. Sitio de demostración de una clínica ficticia.",
 };
 
 export const barra = { accion: "Pedir turno" };
@@ -12,18 +12,26 @@ export const barra = { accion: "Pedir turno" };
 export const animacion = { quitar: "Ver sin animación", poner: "Ver con animación" };
 
 export const portada = {
-  imagen: "Un diente blanco y brillante, de esmalte natural",
-  frase: { texto: "Partimos", resalta: "de tus dientes." },
+  imagen: "Un bloque de mármol blanco, pulido y brillante",
   ayuda: "Arrastrá para girar",
   titulo: { texto: "Mejorá tu sonrisa", resalta: "sin sorpresas" },
-  bajada: "Carillas y blanqueamiento. Antes de empezar, sabés cuánto se toca de cada diente.",
+  bajada: "Carillas y blanqueamiento. Antes de empezar sabés qué se hace, cuánto se lima y cuánto sale.",
   accion: "Pedir turno de evaluación",
 };
 
-export const duda = {
-  pregunta: { antes: "¿Me van a", resalta: "limar", despues: "los dientes?" },
-  respuestas: ["Para un blanqueamiento, no.", "Para carillas, depende."],
-  remate: "Y te lo decimos antes de empezar.",
+export const sonrisa = {
+  imagen: "Primer plano de una sonrisa que muestra los dientes de arriba",
+  frase: { texto: "Partimos de tus", resalta: "dientes" },
+};
+
+/** Las tres dudas del paciente: ordenan el sitio. Cada una va sobre un fondo oscuro. */
+export const dudas = {
+  limar: {
+    pregunta: { antes: "¿Me van a", resalta: "limar", despues: "los dientes?" },
+    respuesta: ["Depende del", "tratamiento."],
+  },
+  notar: { antes: "¿Se va a", resalta: "notar?" },
+  precio: { antes: "¿Cuánto me", despues: "va a", resalta: "salir?" },
 };
 
 export const tratamientos = {
@@ -54,52 +62,41 @@ export const tratamientos = {
 };
 
 export const natural = {
-  imagen: "Primer plano de una sonrisa que muestra los dientes de arriba",
   titulo: { texto: "Natural", resalta: "no es parejo" },
-  detalles: [
-    "Tus dientes no son todos iguales: cada uno tiene su tono, su ancho y su borde.",
-    "En el diseño de sonrisa cuidamos esas diferencias, para que no parezca hecha en serie.",
-  ],
+  detalle:
+    "Cada diente tiene su tono, su ancho y su borde. Cuidamos esas diferencias para que no parezca hecha en serie.",
 };
 
-export const consulta = {
-  guia: "Tu evaluación",
-  pasos: [
-    {
-      imagen: "/img/miramos.webp",
-      video: "/video/miramos.mp4",
-      titulo: "Miramos",
-      detalle: "Revisamos dientes y encías, y nos contás qué te gustaría cambiar.",
-    },
-    {
-      imagen: "/img/probamos.webp",
-      video: "/video/probamos.mp4",
-      titulo: "Probamos",
-      detalle:
-        "Si pensás en carillas y tu caso lo permite, te ponemos una prueba para que veas la forma antes de limar nada.",
-    },
-    {
-      imagen: "/img/decidis.webp",
-      video: "/video/decidis.mp4",
-      titulo: "Decidís",
-      detalle:
-        "Te llevás las opciones por escrito: qué se hace, cuánto se lima y el presupuesto de cada una.",
-    },
-  ],
-  equipo: {
-    imagen: "/img/equipo.webp",
-    video: "/video/equipo.mp4",
-    titulo: "Quién te atiende",
-    personas: [
-      { nombre: "Nombre y apellido", detalle: "Odontología estética, matrícula 00000" },
-      { nombre: "Nombre y apellido", detalle: "Rehabilitación oral, matrícula 00000" },
-    ],
-    nota: "Ejemplo: Marfil es una clínica ficticia.",
+export const consulta = [
+  {
+    imagen: "/img/miramos.webp",
+    video: "/video/miramos.mp4",
+    titulo: "Miramos",
+    detalle: "Revisamos dientes y encías, y nos contás qué te gustaría cambiar.",
   },
+  {
+    imagen: "/img/probamos.webp",
+    video: "/video/probamos.mp4",
+    titulo: "Probamos",
+    detalle:
+      "Si pensás en carillas y tu caso lo permite, te ponemos una prueba para que veas la forma antes de limar nada.",
+  },
+];
+
+/** La hoja que se lleva el paciente. Los datos son un ejemplo: los tiene que validar un odontólogo. */
+export const escrito = {
+  titulo: { texto: "Te lo llevás", resalta: "por escrito" },
+  renglones: [
+    { dato: "Qué se hace", valor: "Carilla de resina" },
+    { dato: "Cuánto se lima", valor: "Poco o nada" },
+    { dato: "Cuántas visitas", valor: "Dos" },
+    { dato: "Cuánto sale", valor: "$ 240.000" },
+  ],
+  nota: "Datos de ejemplo. Los tuyos salen de la evaluación.",
 };
 
 export const turno = {
-  titulo: { texto: "Salís con tus opciones", resalta: "por escrito" },
+  titulo: { texto: "Empezá por una", resalta: "evaluación" },
   motivo: {
     etiqueta: "¿Qué te gustaría mejorar?",
     opciones: ["Todavía no sé", "El color", "La forma o el tamaño", "Un diente roto o gastado"],

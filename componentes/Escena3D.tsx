@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { alScroll, DUDA, LARGO, SONRISA, TURNO } from "@/escena/guion";
+import { alScroll, LARGO, TURNO } from "@/escena/guion";
 import { bajarRecursos } from "@/escena/recursos";
 import type { Escena } from "@/escena/escena";
 
@@ -87,7 +87,7 @@ export function Escena3D() {
         if (!raiz.classList.contains("animada")) return;
         const foco = evento.target as Element;
         if (foco.closest(".turno:not(.entra)")) irAlTurno();
-        else if (foco.closest(".portada:not(.entra)")) irA((SONRISA.aparta[1] + DUDA.sube[0]) / 2);
+        else if (foco.closest(".portada:not(.entra)")) saltar(0);
       },
       { signal },
     );

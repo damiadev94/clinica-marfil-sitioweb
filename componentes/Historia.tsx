@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
-import { consulta, duda, natural, portada, tratamientos, turno } from "@/contenido/textos";
+import { consulta, dudas, escrito, natural, portada, sonrisa, tratamientos, turno } from "@/contenido/textos";
 import { LARGO } from "@/escena/guion";
 import { Escena3D } from "./Escena3D";
 import { FormularioTurno } from "./FormularioTurno";
@@ -30,30 +30,16 @@ export function Historia() {
       <div className="marco">
         <Image
           className="fija-portada"
-          src="/img/diente.webp"
+          src="/img/portada.webp"
           alt={portada.imagen}
-          width={1600}
-          height={1000}
+          width={2000}
+          height={1250}
           unoptimized
           loading="eager"
         />
         <Escena3D />
 
-        {/* 1. la piedra */}
-        <p className="frase">
-          <Palabras>{portada.frase.texto}</Palabras>{" "}
-          <em>
-            <Palabras>{portada.frase.resalta}</Palabras>
-          </em>
-        </p>
-        <p className="ayuda" aria-hidden="true">
-          <svg viewBox="0 0 26 12" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M6 1 1 6l5 5M20 1l5 5-5 5M1 6h24" />
-          </svg>
-          {portada.ayuda}
-        </p>
-
-        {/* 2. la sonrisa */}
+        {/* 1. la promesa, junto a la piedra */}
         <div className="portada">
           <h1>
             <Palabras>{portada.titulo.texto}</Palabras>{" "}
@@ -66,11 +52,19 @@ export function Historia() {
             {portada.accion}
           </a>
         </div>
+        <p className="ayuda" aria-hidden="true">
+          <svg viewBox="0 0 26 12" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M6 1 1 6l5 5M20 1l5 5-5 5M1 6h24" />
+          </svg>
+          {portada.ayuda}
+        </p>
+
+        {/* 2. la sonrisa */}
         <div className="foto">
           <div className="cuadro">
             <Image
               src="/img/sonrisa.webp"
-              alt={natural.imagen}
+              alt={sonrisa.imagen}
               width={3200}
               height={1800}
               unoptimized
@@ -87,34 +81,41 @@ export function Historia() {
             />
           </div>
         </div>
+        <div className="frase">
+          <h2>
+            <Palabras>{sonrisa.frase.texto}</Palabras>{" "}
+            <em>
+              <Palabras>{sonrisa.frase.resalta}</Palabras>
+            </em>
+          </h2>
+        </div>
 
-        {/* 3. la duda */}
+        {/* 3. primera duda, y su respuesta */}
         <div className="fondo fondo-duda" />
         <div className="duda">
           <h2>
             <span className="renglon">
-              <Palabras>{duda.pregunta.antes}</Palabras>{" "}
+              <Palabras>{dudas.limar.pregunta.antes}</Palabras>{" "}
               <em>
-                <Palabras>{duda.pregunta.resalta}</Palabras>
+                <Palabras>{dudas.limar.pregunta.resalta}</Palabras>
               </em>
             </span>{" "}
             <span className="renglon">
-              <Palabras>{duda.pregunta.despues}</Palabras>
+              <Palabras>{dudas.limar.pregunta.despues}</Palabras>
             </span>
           </h2>
         </div>
-
-        {/* 4. la respuesta */}
         <div className="respuesta">
-          {duda.respuestas.map((respuesta) => (
-            <p className="grande" key={respuesta}>
-              <Palabras>{respuesta}</Palabras>
-            </p>
-          ))}
-          <p className="remate">{duda.remate}</p>
+          <p>
+            {dudas.limar.respuesta.map((renglon) => (
+              <span className="renglon" key={renglon}>
+                <Palabras>{renglon}</Palabras>{" "}
+              </span>
+            ))}
+          </p>
         </div>
 
-        {/* 5. cuánto se lima */}
+        {/* 4. cuánto se lima */}
         <div className="fondo fondo-tratamientos">
           <i />
           <i />
@@ -137,7 +138,19 @@ export function Historia() {
           ))}
         </div>
 
-        {/* 6. natural */}
+        {/* 5. segunda duda, y su respuesta */}
+        <div className="notar">
+          <h2>
+            <span className="renglon">
+              <Palabras>{dudas.notar.antes}</Palabras>
+            </span>{" "}
+            <span className="renglon">
+              <em>
+                <Palabras>{dudas.notar.resalta}</Palabras>
+              </em>
+            </span>
+          </h2>
+        </div>
         <div className="fondo fondo-natural" />
         <div className="natural">
           <h2>
@@ -146,34 +159,51 @@ export function Historia() {
               <Palabras>{natural.titulo.resalta}</Palabras>
             </em>
           </h2>
-          {natural.detalles.map((detalle) => (
-            <p key={detalle}>{detalle}</p>
-          ))}
+          <p>{natural.detalle}</p>
         </div>
 
-        {/* 7. la consulta */}
+        {/* 6. tercera duda, y la consulta */}
         <div className="consulta">
-          {consulta.pasos.map(({ imagen, video, titulo, detalle }) => (
+          <h2 className="precio">
+            <span className="renglon">
+              <Palabras>{dudas.precio.antes}</Palabras>
+            </span>{" "}
+            <span className="renglon">
+              <Palabras>{dudas.precio.despues}</Palabras>{" "}
+              <em>
+                <Palabras>{dudas.precio.resalta}</Palabras>
+              </em>
+            </span>
+          </h2>
+          {consulta.map(({ imagen, video, titulo, detalle }) => (
             <Hoja imagen={imagen} video={video} key={titulo}>
-              <p className="guia">{consulta.guia}</p>
-              <h2>
+              <h3>
                 <em>{titulo}</em>
-              </h2>
+              </h3>
               <p>{detalle}</p>
             </Hoja>
           ))}
-          <Hoja imagen={consulta.equipo.imagen} video={consulta.equipo.video}>
-            <h2>{consulta.equipo.titulo}</h2>
-            <ul className="equipo">
-              {consulta.equipo.personas.map(({ nombre, detalle }) => (
-                <li key={detalle}>
-                  {nombre}
-                  <span>{detalle}</span>
-                </li>
+        </div>
+
+        {/* 7. la hoja que te llevás */}
+        <div className="escrito">
+          <h2>
+            <Palabras>{escrito.titulo.texto}</Palabras>{" "}
+            <em>
+              <Palabras>{escrito.titulo.resalta}</Palabras>
+            </em>
+          </h2>
+          <div>
+            <dl>
+              {escrito.renglones.map(({ dato, valor }) => (
+                <div key={dato}>
+                  <dt>{dato}</dt>
+                  <dd>{valor}</dd>
+                </div>
               ))}
-            </ul>
-            <p className="nota">{consulta.equipo.nota}</p>
-          </Hoja>
+            </dl>
+            <p className="nota">{escrito.nota}</p>
+          </div>
         </div>
 
         {/* 8. el turno */}

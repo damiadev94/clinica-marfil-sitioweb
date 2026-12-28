@@ -34,7 +34,7 @@ export function crearTextos(textos: Texto[]) {
     viene,
     va,
     escalon,
-    desde: alScroll(entra),
+    desde: entra === -Infinity ? -Infinity : alScroll(entra),
     hasta: sale === Infinity ? Infinity : alScroll(sale),
   }));
 
@@ -49,12 +49,12 @@ export function crearTextos(textos: Texto[]) {
           const i = (viene.x ?? 0) < 0 ? piezas.length - 1 - orden : orden;
           const inicio = desde + i * escalon;
           const final = hasta - salida + i * escalon * 0.4;
-          const llega = paso(scroll, inicio, inicio + ENTRA);
+          const llega = desde === -Infinity ? 1 : paso(scroll, inicio, inicio + ENTRA);
           const seVa = hasta === Infinity ? 0 : paso(scroll, final - SALE, final);
           const opacidad = llega * (1 - seVa);
           pieza.style.opacity = opacidad.toFixed(3);
           if (!opacidad) return;
-          const resta = hasta === Infinity ? 0 : mezclar(DERIVA, 0, tramo(scroll, inicio, final));
+          const resta = hasta === Infinity || desde === -Infinity ? 0 : mezclar(DERIVA, 0, tramo(scroll, inicio, final));
           const falta = 1 - llega + resta * llega;
           const lado = viene.x ?? 0;
           const faltaLado = (1 - llega) * lado + Math.sign(lado) * Math.min(Math.abs(lado) * resta, DERIVA_LADO * resta / DERIVA) * llega;
